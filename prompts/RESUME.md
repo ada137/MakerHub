@@ -1,0 +1,2 @@
+# Resume interrupted work
+Read AGENTS.md, PROGRESS.md and approved project documents. Inspect git status/diff and actual files before making changes. Identify last verified checkpoint, incomplete changes and tests still needed. Do not discard existing edits or repeat completed work. Resume only the approved milestone; if state conflicts with documentation, report it and reconcile safely. Update PROGRESS.md and stop at milestone completion.

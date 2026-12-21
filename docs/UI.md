@@ -1,0 +1,143 @@
+# Windows desktop wireframes
+
+The [approved foundation](DECISIONS.md) implements the chooser, library details, theme selection and Settings. These sketches illustrate the flows. Screens after Phase 3 remain proposals. Each screen shows only actions supported in the indicated phase. Keep the primary action close to the user's current task. Preserve list selection and scroll position when returning from a product.
+
+## Phase 1 · First launch and library selection
+
+```text
+MakerHub                                                     [Settings]
+
+  Choose a library
+
+  A library keeps your catalog, photos and managed files together.
+  Use a local folder that is not synced or shared.
+
+  [Create library…]    [Open library…]
+
+  Last library     Workshop                       [Open Workshop]
+  Location         D:\Workshop
+
+  Theme            (•) System    ( ) Light    ( ) Dark
+```
+
+Hide the last library block on first use. Create asks for parent and new folder name and previews the full location. Open asks for an existing MakerHub root. Cancel leaves the chooser or current library unchanged. On a normal restart reopen the last verified library. A moved or missing root returns to the chooser with **Locate library**. A busy root offers **Retry** and **Choose another**. A newer schema explains the version conflict and never offers to reset.
+
+```text
+MakerHub    Workshop
+─────────────────────────────────────────────────────────────────────
+ Library    │ Library details
+ Settings   │
+            │ Workshop
+            │ D:\Workshop
+            │ Library is open.                   [Switch library…]
+```
+
+Show the current name, path and schema status in Phase 1. Settings changes the theme and confirms persistence errors. Avoid disabled catalog buttons, sample records and empty navigation for future modules. If switching fails, show which library is still open. In Phase 2 the catalog becomes the Library landing view.
+
+## Phase 2 · Browse and find
+
+```text
+MakerHub    Workshop
+────────────────────────────────────────────────────────────────────
+ Library     │ [Search products…               ]      [+ New product]
+ Collections │ [Filters (2)]  [Name ↑ ▾]              [Grid] [Table]
+ Settings    │  3D printing  ·   PLA                   [Clear filters]
+             │
+             │  24 products
+             │  ┌─────────────────────┐   ┌─────────────────────┐
+             │  │     Cover photo     │   │      No photo       │
+             │  ├─────────────────────┤   ├─────────────────────┤
+             │  │ Jig clamp         ☆ │   │ Jig clamp         ★ │
+             │  │ MH-000041           │   │ MH-000058           │
+             │  │ 3D printing         │   │ 3D printing · CNC   │
+             │  └─────────────────────┘   └─────────────────────┘
+```
+
+The same query drives grid and table. Use a Qt list with a painted delegate for the grid and a table view with sortable headers. Share selection by UUID. Include ID and technology with the name to distinguish duplicates. Filters include technology, category, collection, tag, status, material, favorite and archive visibility. Empty library offers **New product**. Zero matches offers **Clear filters**. A slow query preserves the last results with a loading status until the matching request completes.
+
+**New product** focuses Name. The form groups fields under Overview, Organization, and Source and notes. Type labels as a comma-separated list or reuse values from **Choose**. Inline validation retains the draft. Cancel prompts before discarding changes. Save assigns the display number and opens product details. **Collections** opens the Library with the chosen filter applied.
+
+The detail dialog has an overview, favorite toggle, metadata editor, duplicate and archive or restore actions. **Images** supports the picker and local file drops. Review results before importing the checked photos. A keyboard-accessible list offers **Move up**, **Move down**, **Use as cover** and **Remove**. The first remaining photo is marked **Auto cover** until the user pins one. Archiving makes edits unavailable until restore.
+
+**Library details** retains the name, path, schema and switch command. Table headings and the sort selector offer the same sort keys. Grid cards reflow at the available width. Both views keep the selection when toggled. Results use Previous and Next for pages beyond 60 products. Restart restores mode, sort and column widths for this library with a fresh query.
+
+## Phase 3 · Product files
+
+```text
+[‹ Library]     Jig clamp     MH-000041     Active
+ Overview   Files   Images
+
+ [Add files…]  [Add folder…]                          [Check files]
+ Name               Role                Storage       Version  State
+ clamp.stl          Source              Managed       r3       Ready
+ clamp.gcode        Production-ready    Managed       r2       Ready
+ notes.pdf          Documentation       Link          —        Missing
+
+ [File details…] [Revisions…]     [Open copy] [Reveal in Explorer]
+ 1 selected                  [Copy selected…] [Copy production set…]
+```
+
+The Library shortcut **Import files…** first asks for the target product. In Files, review a one-time folder selection or individual files, check sizes and duplicate warnings, then choose a storage mode and role. A managed file offers **Revisions…** with **Add revision…** and **Make current**. A link offers **Relink…** and **Snapshot…**. **File details…** changes the role and archive status. Archiving retains history and excludes the file from copies.
+
+The first visit checks the active files. **Check files** refreshes states after an external change. A different hash requires confirmation before relinking. **Open copy** is available for supported files in the Ready state. **Reveal in Explorer** selects the original.
+
+```text
+Copy production set
+Destination  C:\Users\Example\OneDrive\Desktop\Jig clamp MH-000041  [Change folder…]
+A redirected Desktop or other folder may sync outside this computer.
+
+ File                  Bytes    State       Action
+ clamp.gcode           1,536    Conflict    Skip
+ fixture.nc              512    Ready       Copy
+
+ [Skip ▾]    Existing name. Choose Rename to keep both copies.
+                                               [Cancel] [Copy 1 file]
+```
+
+Select a row to change its action. The copy button shows how many files will be copied and stays disabled when all files are skipped. All eligible overwrites require individual confirmation before copying begins. The progress dialog supports cancellation at safe points. Afterward select each result to see the destination or the reason for a failure. See the [walkthrough](../README.md#review-file-management).
+
+## Phase 4 · Stock and costs (proposed)
+
+```text
+[‹ Library]    Jig clamp     MH-000041                   [Edit] [More ▾]
+
+ Overview   Files   Images   Stock   Costs
+ Stock       3 on hand       Reorder at 4 • Low         [Record movement]
+ Location    [All locations ▾]
+
+ Date          Location      Reason          Change     Balance
+ 18 Dec 2026   Bench         Use                −2           3   [Reverse…]
+ 17 Dec 2026   Bench         Opening            +5           5
+```
+
+In Phase 4 add Inventory, Stock, Costs and stock filters. Cards and table now show total on hand and effective unit cost. Display **Unknown** separately from **0.00 CZK**. The movement form previews the resulting balance for the chosen location and explains insufficient quantity. Distinguish a stock-only sale from a sales transaction. Offer corrections through the owning workflow. Label running balances by posting order and scope.
+
+Costs shows quantity, rate and units together, a batch subtotal, good output, computed unit result, missing inputs and an explicit manual/estimate selector. Show whether the hourly rate includes energy. Keep optional sale price separate. Use the [worked examples](REQUIREMENTS.md) for UI and domain checks.
+
+## Phase 4 · Recovery in Settings
+
+```text
+Backup and restore                           [Back up now…] [Restore…]
+Latest manual backup     18 Dec 2026 · Verified
+
+Restore preview                              Verified • Format 1
+Source              Workshop • 18 Dec 2026
+Contents            82 products · 95 images · 284 managed revisions
+External links      4 files excluded                         [View list]
+Active library      D:\Workshop
+New location        D:\Workshop-restored                     [Choose…]
+Safety backup       E:\Backups                                [Change…]
+Space required      D drive 3.2 GB     E drive 2.9 GB
+
+[ ] Apply the saved theme
+Your current library will remain in place.
+[Cancel]                                [Back up current and switch…]
+```
+
+Show last-success only from a verified local receipt. Block switching if the target is unsafe, a check failed or safety backup cannot complete. Where there is no active library, remove the safety step and label the action **Open restored library**. Display the active path and recovery option after switching. Automatic schedule and retention appear in Phase 9.
+
+## Accessibility and growth
+
+- Use standard Qt controls and accessible names for icons, state changes and card actions. Offer keyboard alternatives to drag, reorder and context menus. Tab order follows the reading order. Ctrl+F focuses search, Ctrl+N creates a product when available, Enter opens selection and Escape dismisses a transient panel safely. Return focus to the initiating control.
+- Use System, Light and Dark palettes with shared spacing, semantic colors and visible focus. Use text plus icons for missing files, stock warnings and validation. Target at least 4.5:1 body-text contrast. Test Windows high contrast, keyboard-only operation, Narrator and 100%, 150% and 200% scaling. At narrow widths collapse navigation to a labeled menu, wrap the toolbar and reflow cards. Allow horizontal scrolling in the table.
+- Phase 5 adds a bounded viewer with fit, reset, rotate, pan and zoom, plus keyboard equivalents and a fallback. Phase 6 adds Production, Materials and Machines. Show consumption and resulting balances before completion. Phase 7 adds Sales, return limits, ID lookup and actual-size label preview. Phase 8 adds Dashboard and Reports with date filters, units, currency and export. Keep the Library context available throughout.

@@ -1,0 +1,116 @@
+# Relational design for review
+
+The [base migration](../src/makerhub/storage/migrations/versions/0001_library.py) implements the two Phase 1 tables through Alembic. The [catalog migration](../src/makerhub/storage/migrations/versions/0002_catalog.py) implements the Phase 2 tables, indexes and identity triggers. The [file migration](../src/makerhub/storage/migrations/versions/0003_files.py) adds the three Phase 3 tables and their guards. Later phases remain proposals. Create only the tables for the approved phase. [Decisions D2 and D5–D11](DECISIONS.md) govern the model. The [examples](REQUIREMENTS.md) are transaction-level acceptance cases.
+
+## Reading the field lists
+
+- Application tables use SQLite STRICT. Each list implicitly starts with `id U` as primary key unless a PK is shown. Fields are required unless suffixed `?`. Prefixes such as `price` have no implicit default. A reference such as `product_id → product` inherits the referenced primary key type. A reference with `?` is nullable.
+- `U` is TEXT containing 32 lowercase hexadecimal digits representing a UUID, generated as v4 for new entities. `H` is BLOB exactly 32 bytes for SHA-256. `T` is TEXT, `N` is trimmed nonblank TEXT of 1–200 characters, `K` is its matching key, computed by Unicode NFKC, trim and casefold. Reject NULs. Preserve original display text. Pin normalization behavior across upgrades and check for collisions before reindexing.
+- `I` is signed 64-bit INTEGER, `Z` is nonnegative INTEGER, `P` is positive INTEGER, `B` is INTEGER restricted to 0 or 1. `At` is nonnegative INTEGER microseconds since the UTC epoch. `Day` is ISO local business date TEXT in YYYY-MM-DD format, calendar-validated at entry and preserved across time zone changes. Show timestamps in local time. `{a,b}` means a TEXT check with those exact values.
+- `Money` is nonnegative INTEGER minor units. `Rate` is nonnegative INTEGER millionths of a major currency unit per quoted unit. `Qty` is **positive** INTEGER millionths of a base unit. Signed movements use `I` with a nonzero check. Validate integer bounds before writes and sums. Avoid floating point throughout the costing path.
+- `UNIQUE` and PK constraints supply indexes. Index each referencing tuple unless already a leading index prefix. Default FK actions are RESTRICT for update and delete. Only disposable membership edges explicitly marked below cascade on parent deletion. Archive referenced entities. No hard-delete feature in scope. Use named CHECKs for ranges, lengths, enum values, paired nulls and local conditions. Default new flags to 0 unless stated. All other values must be supplied or explicitly absent.
+- Use the database for structural constraints. Services validate canonical paths and keys, dates, conversions, ownership across multiple joins, lifecycle transitions, completeness and aggregate balances. Recheck these in the writer transaction. Add negative tests that bypass the UI and run integrity checks after migrations and restores.
+
+## Phase 1 · Identity only
+
+| Relation | Fields | Constraints |
+|---|---|---|
+| `library` | `singleton I, library_id U, created_at At` | PK singleton, check singleton = 1, UNIQUE library_id. Insert once during creation. Opening requires exactly one row and a matching marker. |
+| `alembic_version` | `version_num VARCHAR(32)` | Alembic-owned ordinary table, PK version_num. Require exactly one known head after migration. No parallel branches. |
+
+Do not add product, stock, backup or generic key-value tables to the foundation. The marker identifies the storage layout. Alembic identifies the schema. Machine-local settings have a separate format version. See [opening and upgrade rules](STORAGE.md).
+
+## Phase 2 · Catalog and images
+
+| Relation | Fields beyond implicit ID | Constraints and access paths |
+|---|---|---|
+| `category`, `technology`, `collection`, `tag`, `material` | Each has `name N, name_key K, archived_at At?` | UNIQUE name_key per table including archived entries. Restore a name to reuse it. Seed the four baseline technologies. Material holds just identity until Phase 6. |
+| `product` | `number P, name N, name_key K, description T?, category_id → category?, status {draft,active,retired}, favorite B, source_url T?, author T?, license T?, notes T?, created_at At, updated_at At, archived_at At?` | UNIQUE number. Allow duplicate names. Immutable number and ID. Check updated_at ≥ created_at. Index (archived_at, name_key, id), (status, favorite, id) and (updated_at, id). |
+| `product_technology`, `product_collection`, `product_tag`, `product_material` | `product_id → product` and the corresponding `technology_id`, `collection_id`, `tag_id` or `material_id` referencing its namesake | PK (product_id, related_id) using the actual named column. Index the reverse pair. Only these product edges can cascade on product deletion. Restrict lookup deletion. |
+| `catalog_view` | `singleton I, mode {grid,table}, sort_key {number,name,updated_at,status}, descending B, column_widths T` | PK singleton = 1. A versioned JSON object of known column keys and positive integer widths. Ignore invalid preferences. Add sort options only with their fields. |
+| `file_commit` | `kind {image,asset}, item_count P, committed_at At` | ID equals the import operation UUID. Insert once in the same commit as the items. Index committed_at. |
+| `product_image` | `product_id → product, commit_id → file_commit, original_name T, relative_path T, bytes P, sha256 H, position Z, is_cover B, created_at At, removed_at At?` | UNIQUE relative_path. Partial unique (product_id, position) for live rows and partial unique product_id where is_cover = 1. Removed rows must have is_cover = 0. Index sha256. |
+
+Allocate the next product number inside the serialized write using the largest retained number plus one, starting at 1. Format it as [specified](REQUIREMENTS.md). The UUID remains authoritative across backup forks. The catalog uses SQLite `instr` with bound terms, stored matching keys for names and tags, and the same normalization on descriptions and authors during queries. Search accepts the compact or hyphenated UUID and the formatted display number. Keyset paging uses the selected sort field with ascending UUID as a tie-breaker in both directions. The [catalog benchmark](../tests/benchmark_catalog.py) measures this approach before introducing a persistent search index.
+
+Original photos are the only gallery rows. Reorder within a transaction using disjoint temporary positions to avoid unique collisions. Clear the old cover before selecting its replacement. Automatic previews are derived cache entries. Keep committed paths immutable even when a gallery item is removed.
+
+## Phase 3 · Files and current revisions
+
+Migration `0003_files` reuses `file_commit` with kind `asset`. The library can upgrade from either earlier revision after confirmation and a verified database snapshot. File operations update the owning product in the same transaction. An archived file retains its history and is excluded from copies.
+
+| Relation | Fields beyond implicit ID | Constraints and access paths |
+|---|---|---|
+| `asset` | `product_id → product, commit_id → file_commit, role {source,production_ready,documentation,other}, mode {managed,link}, group_path T?, external_path T?, observed_bytes Z?, observed_sha256 H?, observed_at At?, snapshot_of → asset?, created_at At, archived_at At?` | Index (product_id, archived_at, role) and observed_sha256. Check the mode rules below. The group path is only a validated relative export subfolder. |
+| `asset_revision` | `asset_id → asset, commit_id → file_commit, revision_no P, original_name T, relative_path T, bytes Z, sha256 H, note T?, created_at At` | UNIQUE (asset_id, revision_no), UNIQUE (asset_id, id), UNIQUE relative_path. Index sha256 for warnings. Immutable payload and metadata. |
+| `asset_current` | `asset_id → asset, revision_id U` | PK asset_id. Composite FK (asset_id, revision_id) → asset_revision(asset_id, id). No cyclic FK between a new asset and its first revision. |
+
+- A link requires an absolute external path and all three observed values. Its snapshot_of is null. A managed row requires all four external fields null. Only a managed row can refer to an original link via snapshot_of, and it must belong to the same product. Check path shape, existence and identity in the storage layer.
+- Reject revisions of links and edits to asset ownership or mode. Enforce with insert/update guards. A managed creation transaction inserts asset, first revision and current pointer together. Validate **exactly one** current pointer per managed asset and none per link before commit and during recovery. The composite FK prevents selection across assets. Rolling back changes the pointer alone. The next revision number is max plus one irrespective of selection.
+- An import operation can own several files. The first managed revision shares its asset's commit ID. Later revisions get a new operation. Count each imported file once. Reconciliation checks the operation against its expected items. Hashes are indexed, never unique.
+
+## Phase 4 · Inventory, estimates and backup
+
+| Relation | Fields beyond implicit ID | Constraints and access paths |
+|---|---|---|
+| `location` | `name N, name_key K, archived_at At?` | UNIQUE name_key. Seed one Default location. Reject archive with a nonzero balance. |
+| `product_stock` | `product_id → product, default_location_id → location, reorder_threshold Z?` | PK product_id. One optional preference row per product. No cached quantity. |
+| `posting` | `kind {manual,correction}, business_day Day, posted_at At, reference T?, note T?, reverses → posting?` | ID is a client-generated operation key retained across retries. UNIQUE reverses. A correction requires a distinct original. Other kinds require null. Index (business_day, id). Extend kinds in 6 and 7. |
+| `stock_movement` | `posting_id → posting, line_no P, product_id → product, location_id → location, delta I, reason {opening,production,use,gift,damage,adjustment,sale,return,reversal}, reversal_of → stock_movement?` | UNIQUE (posting_id, line_no), UNIQUE reversal_of. Partial unique (product_id, location_id) for opening. Index (product_id, location_id, posting_id). Nonzero and sign checks below. |
+| `library_currency` | `singleton I, code T, minor_digits Z, locked_at At?` | PK singleton = 1. Code is three uppercase letters with validated currency and scale 0–4. Default CZK and 2. |
+| `unit` | `code T, dimension {mass,area,count}, base_factor P` | PK code. Fixed conversions to base units. Seed g = 1, kg = 1000, mm² = 1, m² = 1000000, piece = 1 in the appropriate dimensions. |
+| `cost_sheet` | `product_id → product, currency T, good_units Z, labor Money?, consumables Money?, other Money?, batch_total Money?, unit_cost Money?, created_at At` | UNIQUE (product_id, id). Zero output requires null unit_cost. Store an immutable set of inputs with their calculated result. The product estimate requires positive output. |
+| `cost_material` | `sheet_id → cost_sheet, line_no P, label N, quantity Qty, price_unit → unit, price_rate Rate?` | PK (sheet_id, line_no). Quantity in the quoted unit's dimension, converted to base units. |
+| `cost_machine` | `sheet_id → cost_sheet, line_no P, label N, duration_s P, hourly Rate?, includes_energy B, power_w Z?, kwh_rate Rate?` | PK (sheet_id, line_no). All-inclusive rate requires null energy inputs. |
+| `product_cost` | `product_id → product, mode {manual,estimate}, manual Money?, sale_price Money?, sheet_id U?, updated_at At` | PK product_id. Composite FK (product_id, sheet_id) → cost_sheet(product_id, id). Mode estimate requires a sheet. Missing row or null selected amount gives unknown cost. Retain the inactive value. |
+
+**Posting rules.** Opening, production and return are positive. Use, gift, damage and sale are negative. Adjustments need a reason in the posting note. Only a reversal has reversal_of and it cannot reference itself. Enforce immutable posted rows with update/delete guards. The service validates exact opposite amount, product, location, original posting and one correction per original. Disallow corrections of corrections. A manual posting owns one movement. Verify that opening is first for that product and location. Order postings by posted_at then ID for display. Business dates filter reports, with no backdated rewriting of the entry sequence.
+
+Under the reserved writer transaction, load affected balances, sum deltas by location and reject any resulting negative balance or overflow. Insert posting, business record and all movements once, or roll back together. On retry compare all requested effects with the persisted operation and return the original result only if they match. Reject reused keys with changed inputs. Empty sums give zero. Product thresholds apply to the sum across locations.
+
+**Cost rules.** Lock currency on the first monetary input, including a zero. Validate every stored currency against the lock. Use exact decimal or integer ratios through the entire computation. For each material, multiply base quantity by the quoted rate and divide by both millionth scales and the unit factor. For each machine, multiply seconds divided by 3600 by the hourly rate plus any separate energy charge per hour (watts divided by 1000 times the kWh rate). Convert all rates and extras to a common scale. Sum first, round the batch and the unrounded total divided by good units independently, half up. Missing required inputs give null results. Zero good units can still give a known batch total.
+
+Allow a sheet with incomplete inputs, label gaps and retain its original lines. Saving changes creates a new sheet. A job must use its own sheet. A product can explicitly adopt that sheet for a positive yield. No calculation runs against today's prices when reporting history. The [backup manifest](STORAGE.md) is a versioned external file. Backup correctness must be decidable without a registration row in the source database.
+
+## Phase 5 · Derived previews
+
+No authoritative tables. Key derived data by source hash, renderer version and output size. A linked file needs a fresh identity check before rendering. Eviction or cache loss cannot change a cover choice.
+
+## Phase 6 · Materials, machines and production
+
+Add posting kinds `material` and `job`. Record quantities in the same base units as the cost lines. Require an exact conversion within the supported scale, whole pieces and matching dimensions. Preserve the unit definitions used historically. Extend dimensions only with reviewed conversions.
+
+| Relation | Fields beyond implicit ID | Constraints and access paths |
+|---|---|---|
+| `material_profile` | `material_id → material, type N, unit_code → unit, supplier T?, price_rate Rate?, threshold Z?, location_id → location` | PK material_id. Threshold in millionths of base unit. Freeze dimension after use. |
+| `material_movement` | `posting_id → posting, line_no P, material_id → material_profile, location_id → location, delta I, reason {opening,receipt,use,job,adjustment,reversal}, reversal_of → material_movement?` | UNIQUE (posting_id, line_no), UNIQUE reversal_of. Same balance, opening, reversal and immutability rules as stock. Receipt positive, job and use negative. Index (material_id, location_id, posting_id). |
+| `machine` | `name N, name_key K, technology_id → technology, model T?, power_w Z?, hourly Rate?, includes_energy B, notes T?, archived_at At?` | UNIQUE name_key. Preserve nominal power even when energy is included. |
+| `recipe` | `product_id → product, name N, version P, created_at At, archived_at At?` | UNIQUE (product_id, name, version). UNIQUE (product_id, id). Freeze referenced versions. Create a new version for edits. |
+| `recipe_step` | `recipe_id → recipe, ordinal P, name N, machine_id → machine?, duration_s Z?, settings T?` | UNIQUE (recipe_id, ordinal). Settings are display text only. |
+| `recipe_material` | `step_id → recipe_step, material_id → material_profile, quantity Qty` | PK (step_id, material_id). Quantity per planned piece. |
+| `recipe_asset_revision` | `step_id → recipe_step, revision_id → asset_revision` | PK (step_id, revision_id). Validate same product. Require an explicit managed snapshot for linked content. |
+| `production_job` | `product_id → product, recipe_id U, business_day Day, planned P, good Z?, rejected Z?, location_id → location, sheet_id U?, posting_id → posting?` | Composite FKs from (product_id, recipe_id) and (product_id, sheet_id) to matching recipe and cost sheet. UNIQUE posting_id and sheet_id. Index (business_day, product_id). |
+| `job_step` | `job_id → production_job, step_id → recipe_step, machine_id → machine?, duration_s Z, settings T?, cost_line P?` | UNIQUE (job_id, step_id). Check source recipe, actual settings and matching machine cost line for timed machine work. |
+| `job_consumption` | `job_step_id → job_step, line_no P, material_id → material_profile, location_id → location, quantity Qty, cost_line P, movement_id → material_movement` | PK (job_step_id, line_no). UNIQUE movement_id. Match the exact negative movement and material cost line for this job. |
+
+An unposted job has null good, rejected, sheet and posting fields. Completion sets all four, requires good + rejected > 0 and captures actuals in one transaction. Allow a difference from plan with a note. Verify one-to-one mappings to applicable sheet lines, currency and yield. Use a conditional update on an unposted job and require exactly one affected row. Add one production movement only if good > 0. Deduct all actual consumption, including waste, even for an all-reject job. Mark reversal by a compensating posting, never by reopening the job. Refuse reversal if resulting balances would be invalid.
+
+## Phase 7 · Sales, returns and labels
+
+Extend posting kinds with `sale` and `sale_return`. Keep prices and costs in the currency of the original transaction. Use posting business_day, reference and note for the sale or return.
+
+| Relation | Fields beyond implicit ID | Constraints and access paths |
+|---|---|---|
+| `sale` | `posting_id → posting, currency T` | UNIQUE posting_id. Require a sale posting and at least one line. |
+| `sale_line` | `sale_id → sale, line_no P, product_id → product, location_id → location, quantity P, unit_price Money, discount Money, cost_source {manual,estimate,unknown}, unit_cost Money?, movement_id → stock_movement` | UNIQUE (sale_id, line_no), UNIQUE movement_id. Cost is null exactly for unknown. Discount cannot exceed quantity times price. Index (product_id, sale_id). |
+| `sale_return` | `sale_id → sale, posting_id → posting` | UNIQUE posting_id. Require a sale_return posting and at least one line. |
+| `sale_return_line` | `return_id → sale_return, sale_line_id → sale_line, quantity P, refund Money, movement_id → stock_movement` | PK (return_id, sale_line_id), UNIQUE movement_id. Validate original sale and cumulative quantity. |
+| `label_preset` | `name N, name_key K, width_um P, height_um P, show_price B` | UNIQUE name_key. Dimensions in micrometers. Validate printable area during preview. |
+
+Every line references the matching stock posting, product, location, sign and quantity. Validate bounds before multiplying. Deduct all lines together, snapshot the effective cost and lock the sale. Return stock only through a linked return. A full sale reversal returns every remaining unit using the same workflow. Refuse a return of more than the remaining quantity even across distinct operations. Calculate refunds from the original net line and cumulative quantities using the [rounding examples](REQUIREMENTS.md). Reverse cost at original unit cost. Prevent double reversal through a generic stock correction. Keep immutable accounting facts, including historical nulls. QR payload is `makerhub:v1:product:<uuid32>`, with no path or action.
+
+## Phases 8–10 · Queries, schedules and release
+
+- Derive dashboard and reports from postings, jobs, sale/return lines and movements. Group by original business date, unit dimension and currency. Apply reversals on their own dates. Count each fact once before joining another one-to-many relationship. Add indexes only after inspecting representative query plans.
+- Store automatic scheduling in machine settings keyed by library UUID and the verified volume and root directory identities, using a destination token, enabled flag, local time, retention count, last attempt, last verified success and error code. Do not let a restored database schedule writes or deletions. The backup ownership record is external.
+- [Alembic batch migrations](https://alembic.sqlalchemy.org/en/latest/batch.html) can rebuild SQLite tables. Review generated changes, preserve named checks, indexes, foreign keys and guards, and validate both data and constraint failures on a copy. Handle dependent tables together. Never silently disable live constraints or stamp an unknown schema. A supported upgrade chain must pass from every released revision to the current head.
