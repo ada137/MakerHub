@@ -1,6 +1,6 @@
 # MakerHub
 
-MakerHub is an offline Windows desktop application for organizing manufacturing libraries. **Phase 3 is ready for review.** You can run the app now to test the product catalog, galleries and [file management](#review-file-management). Stock, costing and manual backups are planned for Phase 4. Use disposable test data and keep independent copies of anything important.
+MakerHub 0.4.0 is an offline Windows desktop app for managing a manufacturing library. **Phase 4 is ready for review.** Start with [stock, costs and manual recovery](#review-the-mvp) or go to [file management](#review-file-management) and [the catalog](#review-the-catalog). Use disposable test data while reviewing the app.
 
 ## Run the prepared workspace
 
@@ -21,6 +21,41 @@ $profileFolder = [System.IO.Directory]::CreateTempSubdirectory("makerhub-review-
 
 Reuse the same profile to check restart behavior. A profile holds preferences separately from the library. Keep test libraries in a different temporary folder. If an open fails, preserve the folder and choose another. Never delete a lock file to force access. A closed library can retain its lock file.
 
+## Review the MVP
+
+Create a new test library and a product. For the full walkthrough, give the product a tag and a cover in **Images**, then [import two production-ready files](#review-file-management). Restart, search for your tag and copy the production set to an empty test folder. Check the original files afterward.
+
+### Stock
+
+1. Open a product and choose **Stock → Stock settings…**. Keep Default or type a location such as Bench. Set **Reorder at** to 4. A blank threshold disables the alert.
+2. Choose **Record movement…**. Post an **Opening** of 5, then **Use** of 2. Expect 3 on hand and a low-stock indicator. Try using 4 more. The form should prevent it.
+3. Check **Inventory → Low stock** and **Library → Filters → Stock**. Filters use the combined total. Each withdrawal must fit the selected location's balance.
+4. To test a correction, select the Use row and choose **Reverse…**. The total returns to 5 while the original stays visible. Record another Use of 2 to return to 3. **Sale** in this version only changes stock.
+
+### Costs
+
+Before entering any money, check **Settings → Library currency**. CZK with two decimal places is the default. **The first saved monetary value, including zero, locks this choice for the library.**
+
+In **Costs → Edit costs…**, set the optional sale price to 299 and select **Batch estimate**. Enter the following sample for four good units.
+
+| Input | Value |
+|---|---|
+| + Material | PLA, 150 g at 400 per kg |
+| + Machine | Printer, 90 minutes, 12 per hour, 200 W, 5 per kWh. Leave the energy checkbox clear. |
+| Labor, consumables, other | 30, 5, 0 |
+
+Expect **114.50 CZK per batch** and **28.63 CZK per unit**. Choose **Unit prices**, set the manual cost to 26, select **Manual** and save. Both amounts remain visible. Choose **Batch estimate** again to use the calculated value. Blank costs or rates mean unknown. Enter 0 for an unused extra. Empty material and machine lists contribute zero.
+
+### Backup and restore
+
+1. In **Settings**, choose **Back up now…**. Select a private local folder outside the library, preferably on another drive. Review the space estimate and link exclusions, then choose **Create backup**. Wait for verification. The local timestamp records the last verified creation. Check the file is still available before relying on it.
+2. **The .mhbackup file is unencrypted.** It contains the database, prices, business information, external paths, saved theme, original photos and every managed revision. Keep separate copies of linked files. Store backups away from synced folders. Only restore packages you trust.
+3. Choose **Settings → Restore…**, select your backup, choose an existing parent and enter a new folder name. If a library is active, choose where to save its safety backup. Review the verified counts and paths. Choose whether to apply the saved theme, then confirm **Back up current and switch**. A failed safety copy stops the switch.
+4. Check the active path in **Library details**. Restart, open the product and compare the cover, current versions, stock, history, estimate, manual cost and sale price. **Switch library** lets you reopen the original. The two copies have the same library ID and independent contents.
+5. If the original cannot open, choose **Settings → Restore…** from the chooser and use **Open restored library**. An interrupted switch returns to the chooser. Keep both folders and verify their paths before opening either one.
+
+**Older libraries** from Phases 1–3 prompt before upgrading to `0004_mvp`. Cancel leaves the database unchanged. An approved upgrade saves a verified database snapshot under `recovery`. This snapshot does not contain your photos or files. Keep an independent copy of the complete closed library before upgrading. Earlier versions may no longer open it.
+
 ## Review file management
 
 Use a new test library and two separate local folders outside the library and project, one for test files and one for exports. Avoid synced locations. Two text files with different contents and a subfolder containing a sample design are enough to try the workflow.
@@ -36,16 +71,16 @@ Use a new test library and two separate local folders outside the library and pr
 
 ## Review the catalog
 
-For a review, use an empty profile and a new test library. Opening an existing Phase 1 or 2 library asks permission to upgrade from `0001_library` or `0002_catalog` to `0003_files`. Cancel leaves the database unchanged. An approved upgrade saves a verified copy under `recovery`. Older versions may no longer open the upgraded library.
+Use an empty profile and a new test library for the walkthrough.
 
 1. Choose **New product** or press **Ctrl+N**. Only the name is required. Try two products with the same name and compare the IDs. Use **Organization** to enter or reuse labels, then **Source and notes** for attribution. Quote a label containing a comma, such as `"Oak, light"`.
 2. Saving opens product details. In **Images**, choose **Add photos** or drop local files. Review each selection and any skipped or duplicate items. Import copies of single-frame JPEG, PNG or WebP files up to 50 MiB and 40 megapixels each. Use ordinary local files outside synced folders and MakerHub libraries. Photo sources can be on removable media.
 3. Move photos up or down. **Auto cover** follows the first remaining photo. **Use as cover** pins the selection through reordering. **Remove** hides the photo and retains its managed original. Removing a pinned cover returns to automatic selection.
 4. Close details and use **Ctrl+F**. Search by name, ID, author, description or tag. In **Filters**, select any matching values within a group and combine groups to narrow the results. **Collections** applies a collection directly. **Clear filters** also clears the search.
-5. Select a product and press **Enter** or choose **Open product**. Try **Edit product**, **Favorite** and **Duplicate**. A duplicate starts as a new draft with the descriptive fields and labels. It starts without photos, files, links or a favorite flag. **Archive** hides a product. Use **Filters → Archived only** to reopen and restore it.
+5. Select a product and press **Enter** or choose **Open product**. Try **Edit product**, **Favorite** and **Duplicate**. A duplicate starts as a new draft with the descriptive fields and labels. It starts without photos, files, links, balances, prices or a favorite flag. **Archive** hides a product. Use **Filters → Archived only** to reopen and restore it.
 6. Switch to **Table**, select a heading to sort, resize a column, then restart with the same profile. The library remembers the view, sort direction and widths. Search and filters start clear.
 
-The app never fetches a source URL. Photo sources remain unchanged. A manual backup tool is planned for Phase 4. Keep independent copies of important data.
+The app never fetches a source URL. Photo sources remain unchanged. Keep independent copies of important data.
 
 ## Set up another Windows 11 x64 checkout
 
@@ -61,7 +96,7 @@ py -3.14 -m venv .venv
 
 In this prepared workspace the base Python lives under `.tools\cpython`. The virtual environment depends on it. Do not move or remove it while using this environment. If the Python launcher is unavailable, the exact local interpreter and setup commands appear in [the progress log](PROGRESS.md). When the temporary build path contains braces, set `$env:TMPDIR = (New-Item -ItemType Directory -Force -Path .tools\build-temp).FullName` for the editable installation.
 
-## Verify the foundation, catalog and files
+## Verify the MVP
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
@@ -70,6 +105,8 @@ In this prepared workspace the base Python lives under `.tools\cpython`. The vir
 Tests use temporary profiles and library fixtures. Windows needs permission to create hard links and a junction in the temporary directory. To run with visible native windows, set `$env:MAKERHUB_DESKTOP_TEST = '1'` in the test shell before running pytest. Test windows close automatically. Check the [roadmap](docs/ROADMAP.md) and [approval record](docs/DECISIONS.md) before further work.
 
 For a separate measurement of two pages of filtered results from 10,000 synthetic products, run `.\.venv\Scripts\python.exe -m pytest -q -s tests/benchmark_catalog.py`. The measurement excludes UI rendering and thumbnail work.
+
+Run `.\.venv\Scripts\python.exe -m pytest -q -s tests/benchmark_backup.py` for a separate, disposable 64 MiB snapshot, verification and restore timing. The [progress log](PROGRESS.md) records the current Windows checks.
 
 ## Planning guide
 

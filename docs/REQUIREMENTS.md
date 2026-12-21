@@ -1,5 +1,5 @@
 # MakerHub — Product specification
-The owner approved [D1–D6](DECISIONS.md) on 2026-12-21 through Phase 3. The later baseline remains proposed. All UI and project documentation in English.
+The owner approved [D1–D8](DECISIONS.md) on 2026-12-21 through Phase 4. The later baseline remains proposed. All UI and project documentation in English.
 
 ## Product and scope
 Local-first, offline, single-user Windows desktop application for digital manufacturing assets and physical inventory. Support 3D printing, laser engraving, laser cutting, CNC and user-defined technologies; a product may use several technologies. No accounts, mandatory cloud, machine control, scraping or marketplace integration. MVP includes catalog, file management, basic stock, costs and manual backup. Later milestones deliver all advanced features below.
@@ -40,7 +40,7 @@ A clean Windows installation launches offline. User can create a product, import
 
 ## Phase 0 clarifications for owner review
 
-The baseline above remains intact. The owner approved the catalog and file management rules in [D5 and D6](DECISIONS.md). The recommendations for D7–D11 remain open. See [field definitions](SCHEMA.md), [recovery rules](STORAGE.md), [wireframes](UI.md) and [phase acceptance](ROADMAP.md).
+The baseline above remains intact. The owner approved the catalog, file, stock, cost and recovery rules in [D5–D8](DECISIONS.md). The recommendations for D9–D12 remain open. See [field definitions](SCHEMA.md), [recovery rules](STORAGE.md), [wireframes](UI.md) and [phase acceptance](ROADMAP.md).
 
 ### Finding the right product · approved D5 catalog behavior
 
@@ -58,15 +58,16 @@ Implement the product, search and photo rules below in Phase 2. QR, stock, jobs 
 - Importing a folder takes one explicit snapshot of its file list. Preview skipped entries, retain relative subfolders for sets and treat archives as opaque. An external link follows the chosen file path only. Report missing, inaccessible and changed targets separately. Relinking requires confirmation if content differs. Snapshotting copies bytes into a new managed asset while preserving the link.
 - The production set comprises the current version of each active production-ready asset, including production-ready links after a freshness check. Preview missing items before export. Show the actual destination, especially for redirected Desktop. Default to skip on conflicts. Allow explicit overwrite only for a verified, unchanged earlier export. Never replace a source, linked file, managed original or backup.
 - Make the distinction between opening a copy and revealing an original explicit. Permit a user-initiated OS open of allowed documents or images via a working copy. Phase 3 allows TXT, PDF, JPEG, PNG and WebP working copies after format checks. For machine instructions, executables, shortcuts, scripts and uncertain types offer copy or reveal only. No shell command construction, link fetching or automatic execution.
-### Backup · proposed D8
 
-- A successful backup covers all referenced managed history and portable settings. Show which external contents are excluded and warn about sensitive paths in the database. Preview the restored counts, target, required space and compatibility before changing the active library. Keep the existing library available for rollback.
+### Backup · approved D8
 
-### Stock, costs and sales
+- A successful backup covers all referenced managed history, library preferences and a portable theme. The local package is unencrypted. Restore uses a new directory and requires a verified safety copy when a library is active. Show which external contents are excluded and warn about sensitive paths in the database. Preview the restored counts, target, required space and compatibility before changing the active library. Keep the existing library available for rollback.
+
+### Stock and costs · approved D7 · later sales rules proposed
 
 - Start with a default location. Each finished-product movement is a nonzero signed whole quantity at one location. Enforce sufficient stock there. Show total across locations and flag low stock when total is at or below a configured threshold, including zero. Blank threshold disables the alert.
 - One opening entry per product and location, before other movements. Use adjustments with reasons thereafter. A reversal posts the exact opposite once, remains linked to the original and must pass the same balance checks. Correct job and sale movements through the originating transaction. A manual movement marked Sale in MVP records stock only and creates no historical revenue.
-- Configure the library currency and minor digits before entering prices. Default to CZK with two digits. Lock the choice after the first monetary entry, preserve currency on historical records and never silently convert. Use exact quantities, rates and duration, round final currency values half up to the nearest minor unit. Keep unknown values blank and show an explicit zero as zero.
+- Configure the library currency and minor digits before entering prices. Default to CZK with two digits. Lock the choice after the first monetary entry, preserve currency on historical records and never silently convert. Use exact quantities, rates and duration. Round the total and the unrounded amount per good unit independently, half up to the nearest minor unit. Keep unknown values blank and show an explicit zero as zero.
 - For MVP let the user enter batch material quantities and rates, machine times and rates, electricity inputs and extras directly. Mark unused categories explicitly as zero or empty lists. Missing required inputs make an estimate incomplete and list the gaps. A manual override stays separate and reversible. A positive-yield job can replace the selected estimate only by explicit choice. Adding a production profile later must preserve past inputs.
 - A completed run with only rejects records actual consumption and batch cost. Unit cost is unavailable and finished stock is unchanged. For sales propose the currently selected unit cost at posting, recording the source. Warn when unknown and mark margin unavailable. A later price edit never changes past sales. Use sale and return business dates for reports. Show revenue less returns, and identify any lines with missing costs.
 - Store a discount as a fixed amount per sale line. Returns restore at most the unreturned quantity to the original location. Refund the difference between rounded cumulative entitlements before and after the return, so all returns exactly reverse the line. Never generate a second financial entry for a manual ledger correction.
@@ -82,4 +83,4 @@ Implement the product, search and photo rules below in Phase 2. QR, stock, jobs 
 
 ### Operating limits to validate
 
-Keep the active library and automatic jobs offline. External file reads and exports occur only for chosen local paths. Never probe an unavailable network path on launch. Confirm the user's expected library size and largest jobs before setting release limits. For planning, measure a temporary fixture of 10,000 products and 50,000 file revisions on a documented Windows reference machine. Target the first 100 filtered rows within 500 ms at the 95th percentile over 30 warmed queries and no UI stall over 200 ms during a large copy. These are proposed budgets without measurements.
+Keep the active library and automatic jobs offline. External file reads and exports occur only for chosen local paths. Never probe an unavailable network path on launch. Confirm the user's expected library size and largest jobs before setting release limits. For planning, measure a temporary fixture of 10,000 products and 50,000 file revisions on a documented Windows reference machine. Target the first 100 filtered rows within 500 ms at the 95th percentile over 30 warmed queries and no UI stall over 200 ms during a large copy. These are proposed budgets. The [progress log](../PROGRESS.md) records synthetic catalog and backup measurements. The combined 50,000-revision and UI-stall budgets remain to be measured.

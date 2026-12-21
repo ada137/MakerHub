@@ -1,6 +1,6 @@
 # Windows desktop wireframes
 
-The [approved foundation](DECISIONS.md) implements the chooser, library details, theme selection and Settings. These sketches illustrate the flows. Screens after Phase 3 remain proposals. Each screen shows only actions supported in the indicated phase. Keep the primary action close to the user's current task. Preserve list selection and scroll position when returning from a product.
+The [approved foundation](DECISIONS.md) implements the chooser, library details, theme selection and Settings. These sketches illustrate the flows. Screens after Phase 4 remain proposals. Each screen shows only actions supported in the indicated phase. Keep the primary action close to the user's current task. Preserve list selection and scroll position when returning from a product.
 
 ## Phase 1 · First launch and library selection
 
@@ -96,7 +96,7 @@ A redirected Desktop or other folder may sync outside this computer.
 
 Select a row to change its action. The copy button shows how many files will be copied and stays disabled when all files are skipped. All eligible overwrites require individual confirmation before copying begins. The progress dialog supports cancellation at safe points. Afterward select each result to see the destination or the reason for a failure. See the [walkthrough](../README.md#review-file-management).
 
-## Phase 4 · Stock and costs (proposed)
+## Phase 4 · Stock and costs
 
 ```text
 [‹ Library]    Jig clamp     MH-000041                   [Edit] [More ▾]
@@ -110,9 +110,9 @@ Select a row to change its action. The copy button shows how many files will be 
  17 Dec 2026   Bench         Opening            +5           5
 ```
 
-In Phase 4 add Inventory, Stock, Costs and stock filters. Cards and table now show total on hand and effective unit cost. Display **Unknown** separately from **0.00 CZK**. The movement form previews the resulting balance for the chosen location and explains insufficient quantity. Distinguish a stock-only sale from a sales transaction. Offer corrections through the owning workflow. Label running balances by posting order and scope.
+**Inventory** opens a searchable table of finished products, lowest stock first. Use **Manage stock…** to open the selected product's Stock tab. **Stock settings…** picks a default location, creates one by typed name or sets the reorder threshold. Use the location selector to filter the running balance. Cards and table now show total on hand and effective unit cost. Display **Unknown** separately from **0.00 CZK**. The movement form previews the resulting balance for the chosen location and explains insufficient quantity. Distinguish a stock-only sale from a sales transaction. Offer corrections through the owning workflow. Label running balances by posting order and scope.
 
-Costs shows quantity, rate and units together, a batch subtotal, good output, computed unit result, missing inputs and an explicit manual/estimate selector. Show whether the hourly rate includes energy. Keep optional sale price separate. Use the [worked examples](REQUIREMENTS.md) for UI and domain checks.
+**Costs → Edit costs…** provides Unit prices and Batch estimate tabs. Keep the saved estimate when using a manual override. A material line has an amount unit and a compatible price unit. Enter machine minutes plus any extra seconds. The editor shows the batch total and unit cost or lists missing inputs. Configure precision under Settings before saving a price. Show whether the hourly rate includes energy. Keep optional sale price separate. Use the [worked examples](REQUIREMENTS.md) for UI and domain checks.
 
 ## Phase 4 · Recovery in Settings
 
@@ -134,7 +134,7 @@ Your current library will remain in place.
 [Cancel]                                [Back up current and switch…]
 ```
 
-Show last-success only from a verified local receipt. Block switching if the target is unsafe, a check failed or safety backup cannot complete. Where there is no active library, remove the safety step and label the action **Open restored library**. Display the active path and recovery option after switching. Automatic schedule and retention appear in Phase 9.
+The [walkthrough](../README.md#review-the-mvp) uses the current labels. Select folders before the final preview. The review shows both ends of long paths and exposes full paths as tooltips. Show last-success only from a verified local receipt. Block switching if the target is unsafe, a check failed or safety backup cannot complete. Where there is no active library, remove the safety step and label the action **Open restored library**. Display the active path and recovery option after switching. Automatic schedule and retention appear in Phase 9.
 
 ## Accessibility and growth
 

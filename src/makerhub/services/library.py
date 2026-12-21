@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from collections.abc import Callable
 from pathlib import Path
 from time import monotonic_ns
 from typing import Protocol
@@ -53,6 +54,25 @@ class LibraryManager:
         if self._session is None:
             raise LibraryError(Problem.MISSING)
         return self._session.catalog
+
+    @property
+    def current(self) -> Library | None:
+        return self._session.library if self._session else None
+
+    def open_restored(self, root: Path, expected: UUID, persist: Callable[[Library], None]) -> Library:
+        old = self._session
+        new = self.store.acquire(root, name=None, expected=expected, approved=None)
+        try:
+            if new.library.location.root != root:
+                raise LibraryError(Problem.IDENTITY)
+            persist(new.library)
+        except Exception:
+            new.close()
+            raise
+        self._session = new
+        if old:
+            old.close()
+        return new.library
 
     def activate(self, request: Request) -> Library:
         action = "create" if request.name is not None else "open"

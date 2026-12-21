@@ -10,6 +10,8 @@ from makerhub.services.catalog import Catalog
 from makerhub.ui.attachments import FilesPanel
 from makerhub.ui.gallery import GalleryPanel, Picture
 from makerhub.ui.jobs import Jobs
+from makerhub.ui.stock import StockPanel
+from makerhub.ui.costs import CostsPanel
 from makerhub.ui.product_form import ProductForm
 from makerhub.ui.widgets import ElidedLabel, button, label
 
@@ -79,6 +81,12 @@ class Detail(QDialog):
         self.gallery = GalleryPanel(catalog.gallery, jobs)
         self.gallery.changed.connect(self._content_changed)
         self.tabs.addTab(self.gallery, "Images")
+        self.stock = StockPanel(catalog.workshop, jobs)
+        self.costs = CostsPanel(catalog.workshop, jobs)
+        self.stock.changed.connect(self._content_changed)
+        self.costs.changed.connect(self._content_changed)
+        self.tabs.addTab(self.stock, "Stock")
+        self.tabs.addTab(self.costs, "Costs")
         self.tabs.currentChanged.connect(self._tab_changed)
         self.error = label("", "notice", wrap=True)
         layout.addWidget(self.error)
@@ -105,6 +113,14 @@ class Detail(QDialog):
     def _tab_changed(self, index: int) -> None:
         if self.tabs.widget(index) == self.files:
             self.files.activate()
+        elif self.tabs.widget(index) in (self.stock, self.costs):
+            panel = self.tabs.widget(index)
+            try:
+                panel.display(self.product)
+                panel.setEnabled(True)
+            except CatalogError as exc:
+                panel.setEnabled(False)
+                self._failed(exc)
 
     def _display(self, product: Product, *, refresh_gallery: bool = False) -> None:
         self.product = product
@@ -124,6 +140,8 @@ class Detail(QDialog):
             self.gallery.display(product)
         else:
             self.files.product = product
+        if self.tabs.currentWidget() in (self.stock, self.costs):
+            self._tab_changed(self.tabs.currentIndex())
         self.tabs.setTabText(self.tabs.indexOf(self.files), f"Files ({len(self.files.rows)})")
         self.tabs.setTabText(self.tabs.indexOf(self.gallery), f"Images ({len(self.gallery.photos)})")
 
@@ -162,7 +180,7 @@ class Detail(QDialog):
         confirm = QMessageBox.question(
             self, "Duplicate product?",
             "Create a new draft with the same name, description, labels, source and notes? "
-            "Files, links, photos and favorite status stay with the original.",
+            "Files, links, photos, stock, costs and favorite status stay with the original.",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
             QMessageBox.StandardButton.Cancel,
         )
@@ -180,7 +198,7 @@ class Detail(QDialog):
         archive = self.product.archived_at is None
         if archive and QMessageBox.question(
             self, "Archive product?", "Hide this product from the current catalog? "
-            "All metadata, photos, links and file revisions stay in the library. "
+            "Metadata, photos, files, stock history and costs stay in the library. "
             "You can restore this product from Archived only.",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
             QMessageBox.StandardButton.Cancel,

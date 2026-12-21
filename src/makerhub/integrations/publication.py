@@ -44,13 +44,32 @@ def locked_file(path: Path, *, create: bool = False) -> Iterator[BinaryIO]:
 
 
 def rename(handle: BinaryIO, path: Path) -> None:
+    _rename(msvcrt.get_osfhandle(handle.fileno()), path)
+
+
+def publish_directory(source: Path, target: Path, signature: tuple[int, int]) -> None:
+    """Pin the newly staged directory itself during the final, non-replacing rename."""
+    flags = 0x02000000 | _OPEN_REPARSE_POINT  # FILE_FLAG_BACKUP_SEMANTICS
+    handle = _create(str(source), 0x10000 | 0x80, 3, None, _OPEN_EXISTING, flags, None)
+    if handle == _INVALID_HANDLE:
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        info = source.lstat()
+        if info.st_file_attributes & 0x400 or (info.st_dev, info.st_ino) != signature:
+            raise LibraryError(Problem.UNSAFE)
+        _rename(handle, target)
+    finally:
+        _close(handle)
+
+
+def _rename(native: int, path: Path) -> None:
     encoded = str(path).encode("utf-16-le")
     payload = ctypes.create_string_buffer(ctypes.sizeof(_Rename) + len(encoded))
     info = _Rename.from_buffer(payload)
     info.length = len(encoded)
     ctypes.memmove(ctypes.addressof(payload) + _Rename.name.offset, encoded, len(encoded))
     # FileRenameInfo with ReplaceIfExists false. No intervening file can be clobbered.
-    if not _info(msvcrt.get_osfhandle(handle.fileno()), 3, payload, len(payload)):
+    if not _info(native, 3, payload, len(payload)):
         raise ctypes.WinError(ctypes.get_last_error())
 
 

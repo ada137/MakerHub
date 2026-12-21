@@ -20,6 +20,9 @@ from makerhub.storage.assets import AssetRecords
 from makerhub.storage.transfers import Receipts
 from makerhub.services.catalog import Catalog
 from makerhub.services.gallery import Gallery
+from makerhub.services.workshop import Workshop
+from makerhub.storage.inventory import Ledger
+from makerhub.storage.costing import CostRecords
 from makerhub.storage.catalog import Products
 from makerhub.storage.image_files import ImageFiles
 from makerhub.storage.photos import PhotoRecords
@@ -106,11 +109,12 @@ class LibraryStore:
                 receipts = Receipts(self.profile, library.location.library_id.hex)
                 depot = AssetFiles(root, receipts)
                 files = Attachments(AssetRecords(root, self.now_ns), depot, Delivery(depot, self.shell))
-                if library.revision == "0003_files":
+                if library.revision in ("0003_files", "0004_mvp"):
                     files.recover()
                 gallery = Gallery(PhotoRecords(root, self.now_ns), ImageFiles(root, receipts))
                 gallery.recover()
-                catalog = Catalog(Products(root, self.now_ns), gallery, files)
+                workshop = Workshop(Ledger(root, self.now_ns), CostRecords(root, self.now_ns))
+                catalog = Catalog(Products(root, self.now_ns), gallery, files, workshop)
                 return Session(library, stack.pop_all(), catalog)
         except (OSError, sqlite3.Error, SQLAlchemyError, CommandError) as exc:
             raise LibraryError(_error(exc)) from exc

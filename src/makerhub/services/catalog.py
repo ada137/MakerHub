@@ -6,6 +6,7 @@ from typing import Protocol
 from makerhub.domain.catalog import CatalogError, Choices, Cursor, Metadata, Page, Product, Query, View
 from makerhub.services.attachments import Attachments
 from makerhub.services.gallery import Gallery
+from makerhub.services.workshop import Workshop
 
 
 class ProductData(Protocol):
@@ -19,16 +20,18 @@ class ProductData(Protocol):
 
 
 class Catalog:
-    def __init__(self, data: ProductData, gallery: Gallery, files: Attachments) -> None:
+    def __init__(self, data: ProductData, gallery: Gallery, files: Attachments, workshop: Workshop) -> None:
         self._data = data
         self._gallery = gallery
         self.files = files
+        self.workshop = workshop
         self._closed = False
 
     def close(self) -> None:
         self._closed = True
         self._gallery.close()
         self.files.close()
+        self.workshop.close()
 
     @property
     def gallery(self) -> Gallery:

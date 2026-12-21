@@ -2,6 +2,7 @@
 
 import sqlite3
 import stat
+from functools import lru_cache
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -31,13 +32,24 @@ def check_files(path: Path) -> None:
             raise LibraryError(Problem.RECOVERY)
 
 
-def connect(path: Path, *, write: bool = False) -> sqlite3.Connection:
+def connect(path: Path, *, write: bool = False, isolated: bool = False) -> sqlite3.Connection:
+    if isolated and write:
+        raise ValueError("Isolated snapshots are read-only")
     mode = "rw" if write else "ro"
     db = sqlite3.connect(
         f"{path.as_uri()}?mode={mode}", uri=True, timeout=5,
         isolation_level=None, autocommit=sqlite3.LEGACY_TRANSACTION_CONTROL,
     )
     try:
+        if isolated:
+            db.setconfig(sqlite3.SQLITE_DBCONFIG_DEFENSIVE, True)
+            db.setconfig(sqlite3.SQLITE_DBCONFIG_ENABLE_LOAD_EXTENSION, False)
+            db.setlimit(sqlite3.SQLITE_LIMIT_ATTACHED, 0)
+            db.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 64 * 1024 * 1024)
+            db.setlimit(sqlite3.SQLITE_LIMIT_COLUMN, 120)
+            db.setlimit(sqlite3.SQLITE_LIMIT_SQL_LENGTH, 100_000)
+            db.execute("PRAGMA query_only=ON")
+            db.execute("PRAGMA cell_size_check=ON")
         db.execute("PRAGMA trusted_schema = OFF")
         db.execute("PRAGMA foreign_keys = ON")
         db.execute("PRAGMA synchronous = FULL")
@@ -52,10 +64,10 @@ def connect(path: Path, *, write: bool = False) -> sqlite3.Connection:
 
 
 @contextmanager
-def transaction(path: Path, *, write: bool = False) -> Iterator[Connection]:
+def transaction(path: Path, *, write: bool = False, isolated: bool = False) -> Iterator[Connection]:
     check_files(path)
     engine = create_engine(
-        "sqlite+pysqlite://", creator=lambda: connect(path, write=write),
+        "sqlite+pysqlite://", creator=lambda: connect(path, write=write, isolated=isolated),
         hide_parameters=True, poolclass=NullPool,
     )
 
@@ -70,14 +82,32 @@ def transaction(path: Path, *, write: bool = False) -> Iterator[Connection]:
         engine.dispose()
 
 
-def _validate_schema(connection: Connection, revision: str) -> None:
+def schema_sql(db: Connection) -> tuple[tuple[str, ...], ...]:
+    return tuple(tuple(r) for r in db.exec_driver_sql(
+        "SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY type,name"
+    ))
+
+
+@lru_cache(maxsize=1)
+def trusted_schema() -> tuple[tuple[str, ...], ...]:
+    """Build the allowlist from the installed migrations, never the incoming file."""
+    engine = create_engine("sqlite+pysqlite://")
+    try:
+        with engine.begin() as conn:
+            Schema()._migrate(conn)
+            return schema_sql(conn)
+    finally:
+        engine.dispose()
+
+
+def validate_schema(connection: Connection, revision: str) -> None:
     query = connection.exec_driver_sql
     objects = set(query(
         "SELECT type, name FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*'"
     ))
     tables = {"library"}
     expected = {("table", "alembic_version")}
-    if revision in ("0002_catalog", "0003_files"):
+    if revision in ("0002_catalog", "0003_files", "0004_mvp"):
         tables.update({"category", "technology", "collection", "tag", "material", "product",
                        "product_technology", "product_collection", "product_tag", "product_material",
                        "catalog_view", "file_commit", "product_image"})
@@ -88,7 +118,7 @@ def _validate_schema(connection: Connection, revision: str) -> None:
             "image_position", "image_cover",
         ))
         expected.update({("trigger", "product_identity"), ("trigger", "image_identity")})
-    if revision == "0003_files":
+    if revision in ("0003_files", "0004_mvp"):
         tables.update({"asset", "asset_revision", "asset_current"})
         expected.update(("index", name) for name in (
             "asset_product", "asset_content", "asset_batch", "asset_snapshot",
@@ -97,6 +127,16 @@ def _validate_schema(connection: Connection, revision: str) -> None:
         expected.update(("trigger", name) for name in (
             "asset_source", "asset_identity", "revision_source", "revision_identity", "revision_history",
         ))
+    if revision == "0004_mvp":
+        tables.update({"location", "product_stock", "posting", "stock_movement", "library_currency",
+                       "unit", "cost_sheet", "cost_material", "cost_machine", "product_cost"})
+        expected.update(("index", name) for name in (
+            "stock_default", "posting_day", "posting_sequence", "one_opening", "stock_place",
+            "stock_location", "stock_product", "material_price_unit",
+        ))
+        expected.update({("trigger", "currency_lock"), ("trigger", "currency_keep")})
+        for table in ("posting", "stock_movement", "cost_sheet", "cost_material", "cost_machine", "unit"):
+            expected.update(("trigger", f"{table}_{action}") for action in ("update", "delete"))
     expected.update(("table", name) for name in tables)
     if objects != expected:
         raise LibraryError(Problem.DAMAGED)
@@ -106,7 +146,7 @@ def _validate_schema(connection: Connection, revision: str) -> None:
         raise LibraryError(Problem.DAMAGED)
     if query("PRAGMA foreign_key_check").first() is not None:
         raise LibraryError(Problem.DAMAGED)
-    if revision == "0003_files":
+    if revision in ("0003_files", "0004_mvp"):
         check_pointers(connection)
 
 
@@ -153,7 +193,7 @@ class Schema:
             versions = conn.exec_driver_sql("SELECT version_num FROM alembic_version").all()
             if len(versions) != 1 or versions[0][0] not in self.revisions:
                 raise LibraryError(Problem.VERSION)
-            _validate_schema(conn, versions[0][0])
+            validate_schema(conn, versions[0][0])
             rows = conn.exec_driver_sql("SELECT singleton, library_id, created_at FROM library").all()
             if len(rows) != 1 or rows[0][0] != 1 or rows[0][2] < 0:
                 raise LibraryError(Problem.DAMAGED)

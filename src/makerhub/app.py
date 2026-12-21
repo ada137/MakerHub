@@ -8,6 +8,8 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 
 from makerhub.domain.models import LibraryError
 from makerhub.integrations.windows import LocalFolders, known_sync_roots, profile_directory
+from makerhub.services.backups import Recovery
+from makerhub.storage.backups import Backups
 from makerhub.services.library import LibraryManager
 from makerhub.storage.database import Schema
 from makerhub.storage.libraries import LibraryStore
@@ -20,7 +22,9 @@ def build_window(app: QApplication, profile: Path, events: Events) -> MainWindow
     project = package.parent.parent if package.parent.name == "src" else package
     folders = LocalFolders((project, Path(sys.prefix), profile, *known_sync_roots()))
     manager = LibraryManager(LibraryStore(folders, Schema(), profile=profile), events)
-    return MainWindow(app, manager, Profile(profile), app.palette().accent().color(),
+    settings = Profile(profile)
+    recovery = Recovery(manager, Backups(folders, profile), settings)
+    return MainWindow(app, manager, settings, app.palette().accent().color(), recovery,
                       logging_available=events.available)
 
 

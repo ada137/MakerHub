@@ -7,8 +7,8 @@ from uuid import UUID
 
 STATUSES = ("draft", "active", "retired")
 GROUPS = {"technology": "technologies", "collection": "collections", "tag": "tags", "material": "materials"}
-FACETS = ("category", *GROUPS, "status")
-SORTS = ("name", "number", "status", "updated_at")
+FACETS = ("category", *GROUPS, "status", "stock")
+SORTS = ("name", "number", "status", "updated_at", "stock", "cost")
 PAGE_SIZE = 60
 type Choices = tuple[tuple[str, tuple[str, ...]], ...]
 type Cursor = tuple[int | str, str]
@@ -106,6 +106,15 @@ class Product:
     updated_at: int
     archived_at: int | None
     cover: Photo | None
+    stock: int = 0
+    threshold: int | None = None
+    cost: int | None = None
+    currency: str = "CZK"
+    digits: int = 2
+
+    @property
+    def low_stock(self) -> bool:
+        return self.threshold is not None and self.stock <= self.threshold
 
     @property
     def display_id(self) -> str:

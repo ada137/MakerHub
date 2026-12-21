@@ -1,6 +1,6 @@
 # Roadmap and acceptance
 
-**Status** · Phase 3 is ready for owner review as of 2026-12-21. See the [file review steps](../README.md#review-file-management) and [verification record](../PROGRESS.md). Phase 4 awaits owner acceptance of Phase 3, decisions [D7 and D8](DECISIONS.md) and authorization to proceed. The numbered prompts remain the work orders. The following acceptance plan is proposed for approval. Start only the phase the owner authorizes, update [progress](../PROGRESS.md) at meaningful checkpoints, report evidence and deviations, then stop. No deployment, publishing or commits are implied.
+**Status** · Phase 4 is ready for owner review as of 2026-12-21. See the [MVP walkthrough](../README.md#review-the-mvp) and [verification record](../PROGRESS.md). [D7 and D8](DECISIONS.md) are approved. Stop before Phase 5. The numbered prompts remain the work orders. The following acceptance plan is proposed for approval. Start only the phase the owner authorizes, update [progress](../PROGRESS.md) at meaningful checkpoints, report evidence and deviations, then stop. No deployment, publishing or commits are implied.
 
 ## Phase 0 · Planning
 

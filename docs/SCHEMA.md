@@ -1,6 +1,6 @@
 # Relational design for review
 
-The [base migration](../src/makerhub/storage/migrations/versions/0001_library.py) implements the two Phase 1 tables through Alembic. The [catalog migration](../src/makerhub/storage/migrations/versions/0002_catalog.py) implements the Phase 2 tables, indexes and identity triggers. The [file migration](../src/makerhub/storage/migrations/versions/0003_files.py) adds the three Phase 3 tables and their guards. Later phases remain proposals. Create only the tables for the approved phase. [Decisions D2 and D5–D11](DECISIONS.md) govern the model. The [examples](REQUIREMENTS.md) are transaction-level acceptance cases.
+The [base migration](../src/makerhub/storage/migrations/versions/0001_library.py) implements the two Phase 1 tables through Alembic. The [catalog migration](../src/makerhub/storage/migrations/versions/0002_catalog.py) implements the Phase 2 tables, indexes and identity triggers. The [file migration](../src/makerhub/storage/migrations/versions/0003_files.py) adds the three Phase 3 tables and their guards. The [MVP migration](../src/makerhub/storage/migrations/versions/0004_mvp.py) adds stock, costing and two sort choices. Later phases remain proposals. Create only the tables for the approved phase. [Decisions D2 and D5–D11](DECISIONS.md) govern the model. The [examples](REQUIREMENTS.md) are transaction-level acceptance cases.
 
 ## Reading the field lists
 
@@ -27,7 +27,7 @@ Do not add product, stock, backup or generic key-value tables to the foundation.
 | `category`, `technology`, `collection`, `tag`, `material` | Each has `name N, name_key K, archived_at At?` | UNIQUE name_key per table including archived entries. Restore a name to reuse it. Seed the four baseline technologies. Material holds just identity until Phase 6. |
 | `product` | `number P, name N, name_key K, description T?, category_id → category?, status {draft,active,retired}, favorite B, source_url T?, author T?, license T?, notes T?, created_at At, updated_at At, archived_at At?` | UNIQUE number. Allow duplicate names. Immutable number and ID. Check updated_at ≥ created_at. Index (archived_at, name_key, id), (status, favorite, id) and (updated_at, id). |
 | `product_technology`, `product_collection`, `product_tag`, `product_material` | `product_id → product` and the corresponding `technology_id`, `collection_id`, `tag_id` or `material_id` referencing its namesake | PK (product_id, related_id) using the actual named column. Index the reverse pair. Only these product edges can cascade on product deletion. Restrict lookup deletion. |
-| `catalog_view` | `singleton I, mode {grid,table}, sort_key {number,name,updated_at,status}, descending B, column_widths T` | PK singleton = 1. A versioned JSON object of known column keys and positive integer widths. Ignore invalid preferences. Add sort options only with their fields. |
+| `catalog_view` | `singleton I, mode {grid,table}, sort_key {number,name,updated_at,status,stock,cost}, descending B, column_widths T` | PK singleton = 1. A versioned JSON object of known column keys and positive integer widths. Ignore invalid preferences. The Phase 4 migration copies the existing view settings and adds sorting by stock and effective unit cost. |
 | `file_commit` | `kind {image,asset}, item_count P, committed_at At` | ID equals the import operation UUID. Insert once in the same commit as the items. Index committed_at. |
 | `product_image` | `product_id → product, commit_id → file_commit, original_name T, relative_path T, bytes P, sha256 H, position Z, is_cover B, created_at At, removed_at At?` | UNIQUE relative_path. Partial unique (product_id, position) for live rows and partial unique product_id where is_cover = 1. Removed rows must have is_cover = 0. Index sha256. |
 
@@ -51,13 +51,15 @@ Migration `0003_files` reuses `file_commit` with kind `asset`. The library can u
 
 ## Phase 4 · Inventory, estimates and backup
 
+The current head is `0004_mvp`. Upgrade copies require explicit approval. The seeded Default location always remains active. A manual movement and its posting are one operation. The UI accepts a positive quantity and uses the reason or the adjustment direction to select its sign. The ledger also accepts a compensating movement for an archived product. New stock, preference and cost edits require an active product.
+
 | Relation | Fields beyond implicit ID | Constraints and access paths |
 |---|---|---|
 | `location` | `name N, name_key K, archived_at At?` | UNIQUE name_key. Seed one Default location. Reject archive with a nonzero balance. |
 | `product_stock` | `product_id → product, default_location_id → location, reorder_threshold Z?` | PK product_id. One optional preference row per product. No cached quantity. |
 | `posting` | `kind {manual,correction}, business_day Day, posted_at At, reference T?, note T?, reverses → posting?` | ID is a client-generated operation key retained across retries. UNIQUE reverses. A correction requires a distinct original. Other kinds require null. Index (business_day, id). Extend kinds in 6 and 7. |
 | `stock_movement` | `posting_id → posting, line_no P, product_id → product, location_id → location, delta I, reason {opening,production,use,gift,damage,adjustment,sale,return,reversal}, reversal_of → stock_movement?` | UNIQUE (posting_id, line_no), UNIQUE reversal_of. Partial unique (product_id, location_id) for opening. Index (product_id, location_id, posting_id). Nonzero and sign checks below. |
-| `library_currency` | `singleton I, code T, minor_digits Z, locked_at At?` | PK singleton = 1. Code is three uppercase letters with validated currency and scale 0–4. Default CZK and 2. |
+| `library_currency` | `singleton I, code T, minor_digits Z, locked_at At?` | PK singleton = 1. The user specifies three uppercase letters and a scale of 0–4. The app checks syntax and precision without fetching exchange rates. Default CZK and 2. |
 | `unit` | `code T, dimension {mass,area,count}, base_factor P` | PK code. Fixed conversions to base units. Seed g = 1, kg = 1000, mm² = 1, m² = 1000000, piece = 1 in the appropriate dimensions. |
 | `cost_sheet` | `product_id → product, currency T, good_units Z, labor Money?, consumables Money?, other Money?, batch_total Money?, unit_cost Money?, created_at At` | UNIQUE (product_id, id). Zero output requires null unit_cost. Store an immutable set of inputs with their calculated result. The product estimate requires positive output. |
 | `cost_material` | `sheet_id → cost_sheet, line_no P, label N, quantity Qty, price_unit → unit, price_rate Rate?` | PK (sheet_id, line_no). Quantity in the quoted unit's dimension, converted to base units. |

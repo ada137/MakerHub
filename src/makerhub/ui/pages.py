@@ -103,7 +103,7 @@ class Settings(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(12)
         layout.addWidget(label("Settings", "title"))
-        layout.addWidget(label("These preferences are saved on this PC.", "lead", wrap=True))
+        layout.addWidget(label("Appearance, library settings and local recovery.", "lead", wrap=True))
         layout.addSpacing(14)
         panel = QFrame()
         panel.setObjectName("panel")
@@ -116,6 +116,9 @@ class Settings(QWidget):
         options.addWidget(self.themes)
         layout.addWidget(panel)
         layout.addSpacing(10)
+        self.currency = button("Library currency…")
+        self.currency.hide()
+        layout.addWidget(self.currency)
         layout.addWidget(label("On startup", "section"))
         layout.addWidget(label(
             "MakerHub reopens the last library if its location and identity still match. "

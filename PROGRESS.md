@@ -2,9 +2,9 @@
 
 ## Current handoff
 
-**Phase 3 complete and awaiting owner review.** Phases 1 and 2 have owner acceptance. D1–D6 are approved. MakerHub 0.3.0 can be launched with `.\.venv\Scripts\python.exe -m makerhub` from the project root. See the [review guide](README.md#review-file-management) and the final Phase 3 checkpoint below.
+**Phase 4 complete and awaiting owner review.** The owner accepted Phases 1–3 and approved D1–D8 on 2026-12-21. Run `.\.venv\Scripts\python.exe -m makerhub` from the project root and follow the [MVP walkthrough](README.md#review-the-mvp). See the final Phase 4 checkpoint for verification and remaining limitations.
 
-**Stop before Phase 4.** D7–D12 remain open. Wait for Phase 3 feedback, [D7 and D8](docs/DECISIONS.md) and explicit approval to proceed with Phase 4. The repository has no commits or remotes. No commit, push or publication authorized.
+Commit `d7c3472` records the approved Phase 3 baseline. Phase 4 changes are local and unstaged. **Stop before Phase 5.** No further commit, push or publication authorized. D9–D12 remain open.
 
 ## 2026-12-21 · Project intake
 
@@ -317,3 +317,111 @@ with tempfile.TemporaryDirectory(prefix="makerhub-review-") as profile:
 ```
 
 </details>
+
+## 2026-12-21 · Phase 4 intake and first local commit
+
+- Confirmed the owner's acceptance of Phase 3, D7, D8 and authorization for Phase 4 only. Reviewed project documents, milestone prompt, schema, current project and prior checkpoints. All 93 files matched the approved snapshot.
+- `git status --short --branch --untracked-files=all` and `git remote -v` confirmed an unborn branch with no remotes. The sandbox denied Git index access. With local Git metadata access, `git add -- .gitignore AGENTS.md PROGRESS.md README.md docs prompts pyproject.toml requirements src/makerhub tests && git diff --cached --check && git diff --cached --shortstat` passed with line-ending notices. `git commit -m "feat: add managed file revisions, read-only links and verified Windows exports" && git log -1 --oneline && git status --short --branch && git remote -v` created `d7c3472` on master, 93 files and 10,019 insertions. Clean status and no remotes.
+- Updated this log and `docs/{ARCHITECTURE,DECISIONS,REQUIREMENTS,ROADMAP,STORAGE}.md`. No Phase 4 tests yet. Next, implement the upgrade, movement rules and costing, then catalog and Qt controls, verified backup and restore, and the complete MVP demonstration. Stop for review before Phase 5.
+
+## 2026-12-21 · Phase 4 schema checkpoint
+
+- Added `storage/migrations/versions/0004_mvp.py`, updated `storage/{database,libraries}.py`, `pyproject.toml`, `tests/{test_libraries,test_upgrades}.py`. Migration adds ten strict tables, a default location, CZK, unit factors, immutable history guards and support for stock and cost sorting. Preserved catalog view rows.
+- `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_upgrades.py tests/test_libraries.py -k "not aliases"` passed 21 with the NTFS alias test deferred to native verification. No change to versions 0001–0003. New version 0.4.0.
+- Next, verify movements, reversals, exact costs, catalog projections and upgrade from a populated 0003 fixture.
+
+## 2026-12-21 · Stock and cost rules
+
+- Added `domain/{inventory,costing}.py`, `storage/{inventory,costing}.py`, `services/workshop.py` and `tests/test_workshop.py`. Wired them into `services/catalog.py` and `storage/libraries.py`. Postings validate per-location and total balances in a reserved transaction. Input snapshots and currency lock use scaled integers and exact rational arithmetic.
+- `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_workshop.py tests/test_upgrades.py` passed 13. Covered +5 −2, sign, opening, threshold zero, repeated operations, reversal constraints, 114.50 CZK batch, 28.63 estimate, 26.00 override, incomplete inputs, all-inclusive energy, independent rounding, immutable rows and a populated 0003 upgrade.
+- Next, add stock filters and ordering, inventory, the product tabs and currency settings. Backup work follows.
+
+## 2026-12-21 · Catalog stock integration
+
+- Updated `domain/catalog.py`, `storage/catalog.py`, `ui/{browser,product_form,product_views}.py` and `tests/test_workshop.py`. Added total stock, inclusive low-stock threshold, unknown-aware unit cost, sorting and grouped filters. Older migration fixtures retain their catalog projections.
+- `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_workshop.py tests/test_catalog.py tests/test_catalog_ui.py tests/test_upgrades.py` initially passed 21 with one failure from a misplaced test boundary. Moved the new case after the complete upgrade test. The same command then passed 22.
+- Next, implement and exercise the Stock and Costs panels, Inventory navigation and library currency controls.
+
+## 2026-12-21 · Inventory, movements and costs in Qt
+
+- Added `ui/{stock,costs,inventory}.py` and `tests/test_workshop_ui.py`, updated `ui/{window,detail,pages,graphics}.py` and retained location display names through `domain/inventory.py` and `storage/inventory.py`. Inventory has search, stock filters and a paged table. Settings controls currency. Stock previews balances and displays posting order. Costs supports multiple material and machine rows and preserves the estimate.
+- `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_ui.py tests/test_catalog_ui.py tests/test_file_ui.py tests/test_workshop.py` passed 20. `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_workshop_ui.py -x -o faulthandler_timeout=12` passed twice in 1.91 s across Light and Dark with hidden native Qt windows. Exercised entry, insufficient stock, reversal, energy, material, override, refresh, currency lock and restart.
+- Next, implement ZIP64 snapshot and validation, side-by-side restoration, safety and startup recovery, Settings actions and MVP end-to-end checks.
+
+## 2026-12-21 · Package reader and database validation
+
+- Added `domain/backup.py`, `storage/{archive,inspection}.py` and isolated read-only database checks in `storage/database.py`. Package v1 stores uncompressed entries. The reader bounds the central directory before parsing, validates generated paths and compares a canonical manifest against the database, marker, portable theme and streamed bytes. The private database copy is checked against application DDL with extensions disabled, limits, foreign keys, balances and recalculated estimates.
+- Two temporary Windows smoke scripts each passed using `@'…'@ | .\.venv\Scripts\python.exe -`. The first called `inspect_database` on a fresh fixture (28 tables). The second added a managed drawing, called `archive.write`, reopened with `archive.verify` and compared the backup UUID and contents (28 tables, 1 file). These were component checks. Full snapshot and restore tests follow.
+- Next, coordinate SQLite snapshots, cancellation, publication, mandatory safety backup, active profile changes and failure recovery.
+
+## 2026-12-21 · Verified backup and side-by-side switch
+
+- Added `storage/backups.py` and `services/backups.py`. Updated `storage/{archive,profile}.py` and `services/library.py`. The library queue reconciles imports before snapshotting. Restore checks available space, makes a verified safety copy, stages to a new root, reopens and only then commits the active profile. An interrupted settings change returns to the chooser.
+- A temporary `@'…'@ | .\.venv\Scripts\python.exe -` smoke run created a library, product and +5 opening, then used `Recovery.review/backup/inspect/plan/restore` with theme opt-in. Output `0004_mvp dark 5 True` confirmed the restored schema, theme, quantity and safety file.
+- Next, test malformed packages, changed destinations, missing managed history, pending imports, failures and restart. Connect to Settings and run the complete user scenario.
+
+## 2026-12-21 · Backup integrity and failure cases
+
+- Added `tests/test_backups.py`. `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_backups.py` passed 16, one failure. The invalid foreign key raised the expected database damage error while the test required a package error. Corrected the expected exception and added switch failures and destination checks.
+- `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_backups.py tests/test_profile.py -k "not junction"` passed 25, one junction case deferred. Covered archived and hidden history, external exclusions, before/after commit interruption, safety failures, changed package, cancelled staging, tampered counts, duplicate keys and entries, wrong schema, altered trigger, invalid ledger and interrupted profile restart.
+- Next, make review, restore and verified receipts available in Settings. Verify the complete workflow with both themes and run native suites.
+
+## 2026-12-21 · Restore controls and offline MVP walkthrough
+
+- Added `ui/recovery.py` and `tests/test_mvp.py`, updated `app.py` and `ui/window.py`. Settings shows the verified manual backup time, a review of exclusions, restore destinations and an explicit switch. The saved theme is optional. Restore works from Settings without opening a damaged original.
+- `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_ui.py tests/test_workshop_ui.py tests/test_upgrades.py tests/test_backups.py -k "not junction"` passed 34, one Windows junction deferred. `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_mvp.py -x -o faulthandler_timeout=12` passed twice in 4.71 s with hidden Qt windows.
+- The offline walkthrough in Light and Dark created a disposable library and product, chose a photo cover and two production files, restarted, searched, filtered and copied to a substitute Desktop. It entered +5 and −2, saved an estimate, alternate cost and sale price, backed up, restored alongside the original, restarted and compared both library roots, identifiers, views, metadata, theme, stock history, prices, files, cover and source hashes.
+- Next, review failure paths and UI sizing, run the full native suites including both new junction and restart paths, record actual limitations and finish the guide. No Phase 5 work.
+
+## 2026-12-21 · First full Phase 4 Windows run and screen review
+
+- Refreshed both project environments offline with `$env:TMPDIR = (New-Item -ItemType Directory -Force -Path .tools\build-temp).FullName; foreach ($python in '.\.venv\Scripts\python.exe','.\.tools\verify\Scripts\python.exe') { & $python -m pip install -q --no-cache-dir --no-index --no-build-isolation --no-deps -e .; if ($LASTEXITCODE -ne 0) { exit 1 }; & $python -c "from importlib.metadata import version;print(version('makerhub'))" }`. Both reported 0.4.0. No new packages.
+- `$env:MAKERHUB_DESKTOP_TEST='1'; .\.venv\Scripts\python.exe -m pip check && .\.venv\Scripts\python.exe -m pytest -q --tb=short` reported no broken requirements, 131 passed and 1 failure in 22.04 s. The transaction trace helper lacked the new isolated connection keyword. Updated `tests/test_libraries.py` to forward it. `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_libraries.py::test_explicit_transactions` passed (1). Both NTFS path and restore tests ran.
+- Inspected Qt grabs of the MVP dialogs in memory with synthetic fixtures using `pytest.main(["-q","-s","tests/test_mvp.py","-k",theme])` via the project interpreter. Three passes, one selected case each, with a pytest-qt import-order warning from the inspection harness. Long paths obscured their final names, the stock selector clipped and the quantity label showed a literal mnemonic. Next, fix those display issues and verify staged output before switching.
+
+## 2026-12-21 · Verified target bytes, location transaction and reviewed dialogs
+
+- Updated `ui/{stock,inventory,costs,recovery}.py` to fit the stock selector, show initial guidance, correct singular counts and show both ends of review paths. Rechecked a captured restore preview in the Qt harness.
+- Updated `domain/backup.py`, `storage/{archive,backups}.py` and `integrations/publication.py`. Staging now reopens and hashes all destination payloads before a non-replacing rename by Windows directory handle. `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_backups.py tests/test_mvp.py -k "not junction" -x` passed 22, one deferred.
+- Updated `storage/inventory.py`, `services/workshop.py` and `tests/{test_backups,test_workshop}.py`. New locations and their product preferences save together. `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_backups.py tests/test_workshop.py tests/test_workshop_ui.py -k "not junction"` passed 31, one deferred. Verified rollback, corrupt staged payload rejection, late destination creation and reduced package limits.
+- Next, verify startup restore in the UI, scaling and full suites, then update documentation and review the diff.
+
+## 2026-12-21 · Chooser recovery and scaling
+
+- Extended `tests/test_mvp.py` with restore from Settings when no library is active. `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_mvp.py -k without_active -x` passed once. Verified that cancellation created nothing, the unselected theme stayed local and restore never probed the existing external target.
+- `$env:QT_ENABLE_HIGHDPI_SCALING='0'; foreach ($factor in '1','1.5','2') { $env:QT_SCALE_FACTOR=$factor; .\.venv\Scripts\python.exe -m pytest -q tests/test_ui.py tests/test_catalog_ui.py tests/test_file_ui.py tests/test_upgrades.py tests/test_workshop_ui.py tests/test_mvp.py --tb=short; if ($LASTEXITCODE -ne 0) { exit 1 } }` passed all 25 tests at each of three simulated scales in 16.06 s, 15.66 s and 15.88 s. These are native Qt scale overrides, separate from a physical mixed-monitor or Narrator check.
+- Next, collect both full native runs, check timing on disposable fixtures and finish the review notes.
+
+## 2026-12-21 · Native Windows MVP verification
+
+- `$env:MAKERHUB_DESKTOP_TEST='1'; .\.venv\Scripts\python.exe -m pip check && .\.venv\Scripts\python.exe -m pytest -q && .\.tools\verify\Scripts\python.exe -m pip check && .\.tools\verify\Scripts\python.exe -m pytest -q` found no broken requirements in either environment. All 135 tests passed in each, 21.34 s and 21.41 s respectively. No skips. Both used the Windows Qt platform with visible test windows. This included every previously deferred junction and alias case, the two full Light and Dark walkthroughs, empty-startup recovery and the transaction trace.
+- No application files changed after this run. Remaining work is optional timing evidence on temporary data, review documentation and final Git checks. No system install, real library, cloud, printer, machine, real Desktop or external file handler involved.
+
+## 2026-12-21 · Phase 4 timing, documentation and final handoff
+
+**Acceptance** · MakerHub 0.4.0 implements INV-01, COST-01, BACK-01 and the remaining LIB-02 stock filter. The full offline scenario passed on the Windows development host in both themes. No Phase 5 work.
+
+| Check | Result |
+|---|---|
+| Inventory | Opening 5 and using 2 left 3. Location and total checks refused underflow and overflow. Reversal restored 5 once. Posting retries were idempotent and changed requests were refused. Tested zero threshold, archive, rollback and posting history. |
+| Costs | 150 g at 400/kg, 90 minutes of wear and energy, labor and extras yielded 114.50 CZK for four units, 28.63 each. Manual 26.00 retained the estimate. Tested unit conversion, missing inputs, known zero, all-inclusive rate, optional sale price, duplication and currency lock. |
+| Recovery | Verified the SQLite snapshot, all managed history including hidden photos, file hashes, theme and views. Excluded external bytes. Tested changed or damaged archives, traversal, junctions, insufficient space, interrupted imports and settings, safety failure and separate activation of both copies. |
+| Complete MVP | Product, chosen cover, two selected production files, restart, combined search and filter, redirected Desktop copy, stock and prices, safety backup, restore, second restart and source hash comparison passed. Full suite passed 135/135 in each environment with no skips. All 25 scale cases passed at each of three factors. |
+
+**Additional checks** · `.\.venv\Scripts\python.exe -m pytest -q -s tests/benchmark_catalog.py tests/benchmark_backup.py` passed both measurements in 4.56 s. From 10,000 synthetic products, queries returning 120 rows across two pages took 30.9 ms median and 34.1 ms p95 over 30 warmed runs. With 16 managed revisions totaling 64 MiB, backup and verification took 0.23 s, preview 0.06 s and restore including safety and switch 1.16 s. These are local service timings on synthetic data. Repeated the exact temporary chooser startup check recorded in the Phase 3 final handoff. Output `entry ['Create library'] exit 0`.
+
+**Files** · 48 changed since `d7c3472`, including 20 additions. No baseline file removed.
+
+- `src/makerhub/` · `app.py`, `domain/{backup,catalog,costing,inventory}.py`, `integrations/publication.py`, `services/{backups,catalog,library,workshop}.py`.
+- Persistence · `storage/{archive,backups,catalog,costing,database,inspection,inventory,libraries,profile}.py`, `storage/migrations/versions/0004_mvp.py`.
+- Qt · `ui/{browser,costs,detail,graphics,inventory,pages,product_form,product_views,recovery,stock,window}.py`.
+- Tests · `tests/benchmark_backup.py`, `tests/test_{backups,libraries,mvp,upgrades,workshop,workshop_ui}.py`.
+- Project · `pyproject.toml`, `README.md`, `PROGRESS.md` and all seven documents under `docs/`. The guide covers the sample calculation, backup privacy, upgrades and switching back.
+
+**Review** · Reviewed `git -c core.autocrlf=false diff --unified=0 -- src tests pyproject.toml`, new files and documentation. `git -c core.autocrlf=false diff --check` and `git -c core.autocrlf=false diff --no-index --check -- /dev/null <file>` found no whitespace issues. Local document references resolved. `git status --short --branch --untracked-files=all`, `git diff --cached --stat`, `git log -1 --oneline`, `git rev-list --count HEAD` and `git remote -v` confirmed one local commit, no staging and no remote.
+
+**Limitations and next action** · No known acceptance blocker. Package v1 begins at schema `0004_mvp`. Existing library folders use the upgrade path. The code accepts three-letter currency codes with user-selected precision. It makes no currency lookup. Unencrypted backups include business data and external paths. Keep separate copies of linked files. Validation runs on a private read-only snapshot in the app worker. Use trusted packages. Preserve any interrupted transfer remnants for inspection.
+
+Windows tests used private fixtures with substituted Desktop and file pickers. Actual cloud sync, removable media, live Desktop and external handlers, physical power loss, maximum-size packages, 50,000-revision/UI-stall budgets, Narrator, mixed physical monitors and a fresh Python-free install were not exercised. Release packaging remains a later milestone.
+
+Suggested commit if later authorized · `feat: complete inventory, batch costing and verified local recovery`. Wait for owner feedback and explicit Phase 5 authorization. The future viewer choice remains D9.

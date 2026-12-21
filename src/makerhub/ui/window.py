@@ -8,9 +8,14 @@ from PySide6.QtWidgets import (
     QProgressBar, QScrollArea, QStackedWidget, QVBoxLayout, QWidget,
 )
 
+from makerhub.domain.backup import Restored
 from makerhub.domain.models import Library, LibraryError, Problem, Theme, UpgradeRequired
 from makerhub.services.library import LibraryManager, Request, UserSettings
+from makerhub.services.backups import Recovery
+from makerhub.ui.recovery import RecoveryPanel
+from makerhub.domain.catalog import CatalogError
 from makerhub.ui.browser import Browser
+from makerhub.ui.inventory import CurrencyDialog, Inventory
 from makerhub.ui.jobs import Jobs
 from makerhub.ui.graphics import Icon
 from makerhub.ui.pages import Chooser, Details, Settings
@@ -40,7 +45,7 @@ class Activation(QRunnable):
 
 class MainWindow(QMainWindow):
     def __init__(self, app: QApplication, manager: LibraryManager, profile: UserSettings,
-                 accent: QColor, *, logging_available: bool = True) -> None:
+                 accent: QColor, recovery: Recovery, *, logging_available: bool = True) -> None:
         super().__init__()
         self.app = app
         self.manager = manager
@@ -59,7 +64,7 @@ class MainWindow(QMainWindow):
         self.results.finished.connect(self._finished, Qt.ConnectionType.QueuedConnection)
         self.setWindowTitle("MakerHub")
         self.setMinimumSize(720, 440)
-        self._build()
+        self._build(recovery)
         self._restore_geometry()
         self._apply_theme()
         self.app.styleHints().colorSchemeChanged.connect(self._system_changed)
@@ -72,7 +77,7 @@ class MainWindow(QMainWindow):
         else:
             self.chooser.create.setFocus()
 
-    def _build(self) -> None:
+    def _build(self, recovery: Recovery) -> None:
         base = QWidget()
         self.setCentralWidget(base)
         row = QHBoxLayout(base)
@@ -117,6 +122,14 @@ class MainWindow(QMainWindow):
         self.surface.addWidget(scroll)
         self.browser = Browser(self.jobs)
         self.surface.addWidget(self.browser)
+        self.recovery = RecoveryPanel(self.jobs, recovery, lambda: self.prefs, self.browser.flush)
+        self.settings.layout().addWidget(self.recovery)
+        self.recovery.switched.connect(self._restored)
+        self.inventory = Inventory(self.jobs)
+        self.inventory.changed.connect(self.browser.reload)
+        self.surface.addWidget(self.inventory)
+        self.inventory_nav.clicked.connect(self._inventory)
+        self.settings.currency.clicked.connect(self._currency)
         workspace = QVBoxLayout()
         self.warning = label("", "notice", wrap=True)
         self.warning.setContentsMargins(23, 12, 23, 0)
@@ -154,9 +167,11 @@ class MainWindow(QMainWindow):
         self.library_nav = nav_button("Library", "library")
         self.collections_nav = nav_button("Collections", "open")
         self.collections_nav.hide()
+        self.inventory_nav = nav_button("Inventory", "inventory")
+        self.inventory_nav.hide()
         self.settings_nav = nav_button("Settings", "settings")
         group = QButtonGroup(self)
-        for nav in (self.library_nav, self.collections_nav, self.settings_nav):
+        for nav in (self.library_nav, self.collections_nav, self.inventory_nav, self.settings_nav):
             column.addWidget(nav)
             group.addButton(nav)
         self.library_nav.setChecked(True)
@@ -247,7 +262,51 @@ class MainWindow(QMainWindow):
 
     def _settings(self) -> None:
         self._show(self.settings)
+        self.recovery.refresh(self.current is not None)
+        self.settings.currency.setVisible(bool(self.current))
+        if self.current:
+            try:
+                unit, locked = self.jobs.call(self, self.manager.catalog.workshop.currency)
+                self.settings.currency.setText(f"Library currency    {unit.code}   ·   {unit.digits} decimals"
+                                               + ("   ·   Locked" if locked else "     Change…"))
+                self.settings.currency.setEnabled(not locked)
+            except CatalogError as exc:
+                self._warn(str(exc))
         self.settings.themes.options[self.prefs.theme].setFocus()
+
+    def _restored(self, result: Restored) -> None:
+        self.browser.detach()
+        self.prefs = replace(self.prefs, theme=result.theme)
+        self._apply_theme()
+        self._finished(result.library)
+        self.details_nav.setChecked(True)
+        self._details()
+        message = "Restored library open. Use Switch library to reopen another copy."
+        if result.safety:
+            message += f" Verified safety backup saved to {result.safety}."
+        self.message.setText(message)
+        self.message.show()
+
+    def _inventory(self) -> None:
+        if self.current:
+            self.surface.setCurrentWidget(self.inventory)
+            self.inventory.start(self.manager.catalog)
+
+    def _currency(self) -> None:
+        shop = self.manager.catalog.workshop
+        try:
+            unit, locked = self.jobs.call(self, shop.currency)
+            if locked:
+                return
+            dialog = CurrencyDialog(self, unit)
+            if dialog.exec() == QDialog.DialogCode.Accepted:
+                choice = dialog.value()
+                self.jobs.call(self, lambda: shop.set_currency(choice))
+                self.browser.reload()
+                self._settings()
+            dialog.deleteLater()
+        except CatalogError as exc:
+            self._warn(str(exc))
 
     def _create(self) -> None:
         dialog = CreateDialog(self)
@@ -268,6 +327,7 @@ class MainWindow(QMainWindow):
         self.pages.setEnabled(not busy)
         self.library_nav.setEnabled(not busy)
         self.collections_nav.setEnabled(not busy)
+        self.inventory_nav.setEnabled(not busy)
         self.details_nav.setEnabled(not busy)
         self.settings_nav.setEnabled(not busy)
         self.progress.setVisible(busy)
@@ -296,6 +356,8 @@ class MainWindow(QMainWindow):
             self.details.display(result)
             self.pages.setCurrentWidget(self.details)
             self.collections_nav.show()
+            self.inventory_nav.show()
+            self.inventory.detach()
             self.details_nav.show()
             self._set_busy(False)
             self._library()

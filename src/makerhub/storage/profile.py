@@ -2,6 +2,7 @@ import logging
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from uuid import UUID, uuid4
+from dataclasses import replace
 
 from makerhub.domain.models import LibraryError, Location, Preferences, Theme
 from makerhub.integrations.windows import regular_file
@@ -35,17 +36,23 @@ class Profile:
     def __init__(self, folder: Path) -> None:
         self.path = folder / "settings.json"
         self.warning = ""
+        self.pending = folder / "restore.pending"
+        self._interrupted = False
         self._blocked = False
         self._corrupt = False
 
     def load(self) -> Preferences:
         try:
+            self._interrupted = regular_file(self.pending)
+            if self._interrupted:
+                self.warning = "A restore switch was interrupted. Verify the library paths before opening either copy."
             data = read_record(self.path)
             if data.get("version") != 1:
                 self._blocked = True
                 self.warning = "Unsupported settings version. Changes apply to this session only."
             else:
-                return _preferences(data)
+                prefs = _preferences(data)
+                return replace(prefs, last=None) if self._interrupted else prefs
         except FileNotFoundError:
             pass
         except (ValueError, RecursionError):
@@ -55,6 +62,34 @@ class Profile:
             self._blocked = True
             self.warning = "Settings are inaccessible. Changes apply to this session only."
         return Preferences()
+
+    def switch(self, previous: Location | None, prefs: Preferences, signature: tuple[int, int]) -> None:
+        """Both roots stay locked until the new session and its startup preference are verified."""
+        selected = prefs.last
+        if not selected or self._blocked:
+            raise LibraryError(Problem.ACCESS)
+        info = selected.root.lstat()
+        if (info.st_dev, info.st_ino) != signature:
+            raise LibraryError(Problem.IDENTITY)
+        if self._interrupted:
+            self._keep_interrupted()
+        write_record(self.pending, {
+            "version": 1, "old_root": str(previous.root) if previous else None,
+            "old_id": previous.library_id.hex if previous else None,
+            "new_root": str(selected.root), "new_id": selected.library_id.hex,
+            "new_identity": list(signature),
+        })
+        try:
+            if not self.save(prefs) or _preferences(read_record(self.path)) != prefs:
+                raise LibraryError(Problem.ACCESS)
+            self.pending.unlink()
+        except Exception:
+            self._interrupted = True
+            raise
+
+    def _keep_interrupted(self) -> None:
+        self.pending.rename(self.pending.with_name(f"restore-{uuid4().hex}.interrupted"))
+        self._interrupted = False
 
     def save(self, prefs: Preferences) -> bool:
         if self._blocked:
@@ -72,6 +107,8 @@ class Profile:
                 "bounds": prefs.bounds,
                 "maximized": prefs.maximized,
             }, replace=True)
+            if self._interrupted:
+                self._keep_interrupted()
         except (OSError, LibraryError, ValueError):
             self.warning = "Settings could not be saved. Check permissions and disk space."
             return False

@@ -17,7 +17,7 @@ from makerhub.ui.jobs import Jobs
 from makerhub.ui.widgets import CheckList, ChoiceBox, button, label
 
 LABELS = {"category": "Category", "technology": "Technologies", "tag": "Tags",
-          "material": "Materials", "collection": "Collections", "status": "Status"}
+          "material": "Materials", "collection": "Collections", "status": "Status", "stock": "Stock"}
 
 
 def _encode(values: tuple[str, ...]) -> str:

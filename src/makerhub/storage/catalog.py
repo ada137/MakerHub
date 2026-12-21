@@ -14,12 +14,25 @@ from makerhub.domain.catalog import (
     Metadata, Page, Photo, Product, Query, View, key,
 )
 from makerhub.storage.database import DATABASE, transaction
+from makerhub.domain.inventory import STOCK_FILTERS
 
 # Only fixed schema identifiers are interpolated. All values use bound parameters.
 _FIELDS = ("description", "source_url", "author", "license", "notes")
+_CURRENT = """(
+    SELECT product.*, coalesce((SELECT sum(delta) FROM stock_movement INDEXED BY stock_product
+        WHERE product_id=product.id),0) AS stock, s.reorder_threshold,
+        coalesce(CASE WHEN pc.mode='manual' THEN pc.manual ELSE cs.unit_cost END,-1) AS cost,
+        lc.code AS currency, lc.minor_digits
+    FROM product CROSS JOIN library_currency lc
+    LEFT JOIN product_stock s ON product.id=s.product_id
+    LEFT JOIN product_cost pc ON product.id=pc.product_id
+    LEFT JOIN cost_sheet cs ON cs.id=pc.sheet_id
+) p"""
+_LEGACY = """(SELECT product.*,0 AS stock,NULL AS reorder_threshold,-1 AS cost,
+             'CZK' AS currency,2 AS minor_digits FROM product) p"""
 _PROJECTION = """
     SELECT p.*, c.name AS category, i.id AS photo_id, i.original_name, i.bytes, i.sha256, i.is_cover
-    FROM product p LEFT JOIN category c ON p.category_id=c.id
+    FROM {source} LEFT JOIN category c ON p.category_id=c.id
     LEFT JOIN product_image i ON i.id=(
         SELECT pi.id FROM product_image pi
         WHERE pi.product_id=p.id AND pi.removed_at IS NULL
@@ -29,7 +42,8 @@ _PROJECTION = """
 
 
 def _products(db: Connection, clause: str, values: tuple[object, ...]) -> tuple[Product, ...]:
-    rows = db.exec_driver_sql(_PROJECTION + clause, values).mappings().all()
+    source = _CURRENT if db.exec_driver_sql("SELECT version_num FROM alembic_version").scalar() == "0004_mvp" else _LEGACY
+    rows = db.exec_driver_sql(_PROJECTION.format(source=source) + clause, values).mappings().all()
     if not rows:
         return ()
     ids = tuple(row["id"] for row in rows)
@@ -55,7 +69,8 @@ def _product(row: Mapping[str, Any], groups: dict[str, list[str]]) -> Product:
         photo = Photo(row["photo_id"], row["id"], row["original_name"],
                       row["bytes"], row["sha256"], bool(row["is_cover"]))
     return Product(row["id"], row["number"], metadata, row["created_at"],
-                   row["updated_at"], row["archived_at"], photo)
+                   row["updated_at"], row["archived_at"], photo, row["stock"], row["reorder_threshold"],
+                   None if row["cost"] == -1 else row["cost"], row["currency"], row["minor_digits"])
 
 
 def _one(db: Connection, pid: str) -> Product:
@@ -99,6 +114,12 @@ def _where(query: Query) -> tuple[str, tuple[object, ...]]:
             raise CatalogError("Unknown filter.")
         if not names:
             continue
+        if group == "stock":
+            tests = {"in stock": "p.stock>0", "out of stock": "p.stock=0", "low stock": "p.stock<=p.reorder_threshold"}
+            if any(key(name) not in tests for name in names):
+                raise CatalogError("Unknown stock filter.")
+            conditions.append("(" + " OR ".join(tests[key(name)] for name in names) + ")")
+            continue
         options = "SELECT value FROM json_each(?)"
         values.append(json.dumps([key(name) for name in names]))
         if group == "status":
@@ -122,7 +143,7 @@ class Products:
             rows = tuple((table, tuple(db.exec_driver_sql(
                 f"SELECT name FROM {table} WHERE archived_at IS NULL ORDER BY name_key"
             ).scalars())) for table in ("category", *GROUPS))
-            return (*rows, ("status", STATUSES))
+            return (*rows, ("status", STATUSES), ("stock", STOCK_FILTERS))
 
     def get(self, pid: str) -> Product:
         with transaction(self.db) as db:
@@ -173,7 +194,8 @@ class Products:
         with transaction(self.db) as db:
             db.connection.driver_connection.create_function("mh_key", 1, lambda s: key(s or ""),
                                                             deterministic=True)
-            count = db.exec_driver_sql("SELECT count(*) FROM product p " + where, values).scalar_one()
+            source = _CURRENT if any(g == "stock" for g, _ in query.filters) else "product p"
+            count = db.exec_driver_sql(f"SELECT count(*) FROM {source} " + where, values).scalar_one()
             if after is not None:
                 comparison = "<" if view.descending else ">"
                 where += f" AND (p.{col} {comparison} ? OR (p.{col}=? AND p.id>?))"
@@ -184,7 +206,8 @@ class Products:
             if len(rows) > PAGE_SIZE:
                 last = rows[PAGE_SIZE - 1]
                 last_value = {"name": key(last.metadata.name), "number": last.number,
-                              "status": last.metadata.status, "updated_at": last.updated_at}[view.sort]
+                              "status": last.metadata.status, "updated_at": last.updated_at,
+                              "stock": last.stock, "cost": last.cost if last.cost is not None else -1}[view.sort]
                 cursor = (last_value, last.id)
             return Page(rows[:PAGE_SIZE], count, cursor)
 

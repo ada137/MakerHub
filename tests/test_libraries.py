@@ -15,7 +15,7 @@ from makerhub.storage.libraries import LibraryStore, MARKER, PENDING
 def test_create_open_and_switch(tmp_path: Path, manager: LibraryManager, store: LibraryStore) -> None:
     first = manager.activate(Request(tmp_path, "Dílna #1 50%"))
     root = first.location.root
-    assert first.created_at == 123 and first.revision == "0003_files"
+    assert first.created_at == 123 and first.revision == "0004_mvp"
     assert manager.activate(Request(root)) == first
     with pytest.raises(LibraryError) as error:
         manager.activate(Request(tmp_path / "missing"))
@@ -168,8 +168,8 @@ def test_explicit_transactions(tmp_path: Path, store: LibraryStore, monkeypatch:
     original = database.connect
     statements: list[str] = []
 
-    def traced(path: Path, *, write: bool = False) -> sqlite3.Connection:
-        db = original(path, write=write)
+    def traced(path: Path, *, write: bool = False, isolated: bool = False) -> sqlite3.Connection:
+        db = original(path, write=write, isolated=isolated)
         db.set_trace_callback(statements.append)
         return db
 

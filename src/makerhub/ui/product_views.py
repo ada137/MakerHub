@@ -5,9 +5,10 @@ from PySide6.QtGui import QFont, QIcon, QPainter, QPainterPath, QPen, QPixmap, Q
 from PySide6.QtWidgets import QListView, QStyle, QStyledItemDelegate, QStyleOptionViewItem, QWidget
 
 from makerhub.domain.catalog import Product
+from makerhub.domain.costing import Currency
 from makerhub.ui.detail import local_date
 
-HEADERS = ("Product", "ID", "Status", "Updated")
+HEADERS = ("Product", "ID", "Status", "Updated", "Stock", "Unit cost")
 
 
 class ProductsModel(QAbstractTableModel):
@@ -45,16 +46,18 @@ class ProductsModel(QAbstractTableModel):
             return None
         row = self.rows[index.row()]
         data = row.metadata
+        stock = f"{row.stock:,}" + (" · Low" if row.low_stock else "")
+        cost = Currency(row.currency, row.digits).display(row.cost)
         status = "Archived" if row.archived_at is not None else data.status.title()
         name = ("★  " if data.favorite else "") + data.name
         if role == Qt.ItemDataRole.DisplayRole:
             technologies = ", ".join(data.technologies)
             title = name + ("\n" + technologies if technologies else "")
-            return (title, row.display_id, status, local_date(row.updated_at))[index.column()]
+            return (title, row.display_id, status, local_date(row.updated_at), stock, cost)[index.column()]
         if role == Qt.ItemDataRole.DecorationRole and index.column() == 0 and row.id in self.photos:
             return QIcon(self.photos[row.id])
         if role in (Qt.ItemDataRole.AccessibleTextRole, Qt.ItemDataRole.ToolTipRole):
-            return f"{name} · {row.display_id} · {status} · {', '.join(data.technologies)}"
+            return f"{name} · {row.display_id} · {status} · {stock} on hand · {cost} · {', '.join(data.technologies)}"
         return None
 
 
@@ -77,7 +80,7 @@ class Grid(QListView):
         super().resizeEvent(event)
         width = max(self.viewport().width() - 2, 1)
         columns = max(1, width // 212)
-        size = QSize(width // columns, 244)
+        size = QSize(width // columns, 267)
         if self.gridSize() != size:
             self.setGridSize(size)
 
@@ -134,7 +137,13 @@ class Card(QStyledItemDelegate):
         tech = " · ".join(meta.technologies) or "No technology"
         painter.drawText(rect.translated(0, 24), align,
                          painter.fontMetrics().elidedText(tech, Qt.TextElideMode.ElideRight, rect.width()))
-        line = rect.translated(0, 53)
+        stock = f"{product.stock:,} on hand" + (" · Low" if product.low_stock else "")
+        cost = Currency(product.currency, product.digits).display(product.cost)
+        painter.setPen(palette.text().color())
+        painter.drawText(rect.translated(0, 47), align,
+                         painter.fontMetrics().elidedText(f"{stock}   ·   {cost}", Qt.TextElideMode.ElideRight, rect.width()))
+        painter.setPen(muted)
+        line = rect.translated(0, 73)
         painter.drawText(line, align, product.display_id)
         painter.setPen(accent)
         status = "Archived" if product.archived_at is not None else meta.status.title()

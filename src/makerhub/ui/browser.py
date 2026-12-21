@@ -85,7 +85,7 @@ class Browser(QWidget):
         controls.addStretch()
         self.sort = ChoiceBox()
         self.sort.setAccessibleName("Sort products")
-        for field in ("Name", "ID", "Status", "Updated"):
+        for field in ("Name", "ID", "Status", "Updated", "Stock", "Unit cost"):
             self.sort.addItems([field + "  ↑", field + "  ↓"])
         self.sort.currentIndexChanged.connect(self._sort_changed)
         controls.addWidget(self.sort)
@@ -179,7 +179,7 @@ class Browser(QWidget):
         self._applying = True
         self.sort.setCurrentIndex(SORTS.index(self.view.sort) * 2 + self.view.descending)
         widths = dict(self.view.widths)
-        for i, size in enumerate((255, 115, 100, 178)):
+        for i, size in enumerate((225, 112, 90, 165, 100, 121)):
             self.table.setColumnWidth(i, widths.get(SORTS[i], size))
         self._show_view()
         self._applying = False
