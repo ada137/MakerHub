@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Protocol
 from uuid import uuid4
 
+from makerhub.domain.assets import Source
 from makerhub.domain.catalog import Candidate, CatalogError, Photo, Preview
 from makerhub.domain.models import LibraryError, Problem
 from makerhub.integrations.images import thumbnail
@@ -51,6 +52,13 @@ class Gallery:
     def _require_open(self) -> None:
         if self._closed:
             raise CatalogError("The previous library is closed.")
+
+    def sample(self, source: Source) -> bytes:
+        self._require_open()
+        raw, stamp = self.depot.source(source.path)
+        if source.signature != stamp or source.digest != hashlib.sha256(raw).digest():
+            raise CatalogError("Photo changed. Review it again.")
+        return thumbnail(raw)
 
     def inspect(self, pid: str, paths: Sequence[Path], progress: Progress | None = None) -> Preview:
         self._require_open()
@@ -113,6 +121,9 @@ class Gallery:
                 if not self.records.committed(op, pid, photos):
                     raise LibraryError(Problem.RECOVERY)
         return self.records.list(pid)
+
+    def rollback_batch(self, op: str, staged: set[str]) -> bool:
+        return self._reconcile(op, staged)
 
     def recover(self) -> bool:
         self._require_open()

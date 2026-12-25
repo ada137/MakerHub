@@ -1,6 +1,8 @@
 # Roadmap and acceptance
 
-**Status** · Phase 4 is ready for owner review as of 2026-12-21. See the [MVP walkthrough](../README.md#review-the-mvp) and [verification record](../PROGRESS.md). [D7 and D8](DECISIONS.md) are approved. Stop before Phase 5. The numbered prompts remain the work orders. The following acceptance plan is proposed for approval. Start only the phase the owner authorizes, update [progress](../PROGRESS.md) at meaningful checkpoints, report evidence and deviations, then stop. No deployment, publishing or commits are implied.
+**Status** · The owner approved Phase 5 and [Phase 5.5](../prompts/05.5-bulk-import.md) on 2026-12-25 UTC. Try [bulk import](../README.md#review-bulk-import) and [file previews](../README.md#review-file-previews). The [progress log](../PROGRESS.md) records Windows tests and known limits. [D1–D9](DECISIONS.md) are approved. D10–D13 remain open. Present D10 before Phase 6 implementation. Stop before Phase 7.
+
+The numbered prompts remain the work orders. The following acceptance plan is proposed for approval. Start only the phase the owner authorizes, update [progress](../PROGRESS.md) at meaningful checkpoints, report evidence and deviations, then stop. No deployment, publishing or commits are implied.
 
 ## Phase 0 · Planning
 
@@ -37,7 +39,8 @@ Review the complete starter pack, map all [requirements](REQUIREMENTS.md), compa
 
 | Phase and coverage | Exit evidence |
 |---|---|
-| [5 · Viewer](../prompts/05-3d.md) · VIEW-01 | First report Windows wheel, Qt event-loop, graphics, packaging, memory, startup and fallback results for the renderer candidates. Obtain a viewer choice before adopting one. Then verify STL/OBJ thumbnails, photo priority, rotate/pan/zoom/reset/fit, corrupt and oversized inputs, missing graphics support and responsive cancellation. Decide 3MF independently. |
+| [5 · Viewer](../prompts/05-3d.md) · VIEW-01 | See [Windows comparison and D9](VIEWER.md) for wheel, Qt, graphics, packaging, memory, startup and fallback results. Verify STL/OBJ thumbnails, photo priority, designated or first-plate 3MF images ahead of generated covers, rotate/pan/zoom/reset/fit, missing graphics support, corrupt or oversized inputs and responsive cancellation. |
+| [5.5 · Bulk import and workflow improvements](../prompts/05.5-bulk-import.md) · IMPORT-01–04, VIEW-02 | Verify four grouping modes, editable proposals, batch properties, duplicate choices and folder fidelity. Demonstrate cancellation, partial failure, safe retry and restart. Verify photo suggestions and bounded offline SVG previews. LightBurn and CHITUBOX feasibility is optional. [Advanced variants](DECISIONS.md) remain separate. Stop for review before Phase 6. |
 | [6 · Production](../prompts/06-production.md) · MAT-01, MACH-01, PROD-01 | Convert compatible units, reject incompatible ones, retain material history and archive a machine. Use multiple steps and pinned revisions. Complete once despite a retry, deduct actual consumption and credit only good units. Verify all-reject output, shortage rollback, reversal and snapshots after rate edits. |
 | [7 · Sales and labels](../prompts/07-sales-labels.md) · SALE-01, LABEL-01 | Post one sale with multiple lines once. Test insufficient stock rollback, discounts, unknown cost, margin, partial returns, full reversal and over-return refusal. Scan or paste a stable ID before and after a rename, handle a foreign ID, preview/print with an isolated target and compare PDF dimensions, text, price visibility and QR lookup. |
 | [8 · Reports](../prompts/08-reports.md) · REPORT-01 | Confirm dashboard counts, low stock and activity. Reconcile filtered production, consumption, inventory, net sales and margin to source records including corrections and local date boundaries. Round-trip UTF-8 CSV and XLSX with units, currencies, Unicode, quotes and formula-like text. Distinguish numeric negatives from user text. |

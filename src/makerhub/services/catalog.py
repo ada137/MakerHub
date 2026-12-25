@@ -4,8 +4,10 @@ from dataclasses import replace
 from typing import Protocol
 
 from makerhub.domain.catalog import CatalogError, Choices, Cursor, Metadata, Page, Product, Query, View
+from makerhub.domain.assets import Update
 from makerhub.services.attachments import Attachments
 from makerhub.services.gallery import Gallery
+from makerhub.services.imports import Imports
 from makerhub.services.workshop import Workshop
 
 
@@ -20,7 +22,9 @@ class ProductData(Protocol):
 
 
 class Catalog:
-    def __init__(self, data: ProductData, gallery: Gallery, files: Attachments, workshop: Workshop) -> None:
+    def __init__(self, data: ProductData, gallery: Gallery, files: Attachments, workshop: Workshop,
+                 imports: Imports) -> None:
+        self.imports = imports
         self._data = data
         self._gallery = gallery
         self.files = files
@@ -29,6 +33,7 @@ class Catalog:
 
     def close(self) -> None:
         self._closed = True
+        self.imports.closed = True
         self._gallery.close()
         self.files.close()
         self.workshop.close()
@@ -62,6 +67,13 @@ class Catalog:
 
     def browse(self, query: Query = Query(), view: View = View(), after: Cursor | None = None) -> Page:
         return self.data.page(query, view, after)
+
+    def cover(self, product: Product, update: Update | None = None) -> bytes | None:
+        if product.cover:
+            return self.gallery.preview(product.cover)
+        if product.has_files:
+            return self.files.previews.automatic(self.files.list(product.id), update)
+        return None
 
     def preferences(self) -> View:
         return self.data.view()

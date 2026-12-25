@@ -109,8 +109,14 @@ class Detail(QDialog):
     def _stop(self) -> None:
         self.cover.stop()
         self.gallery.picture.stop()
+        self.jobs.interrupt_previews()
 
     def _tab_changed(self, index: int) -> None:
+        if index == 0:
+            self.cover.load_cover(self.product, self.catalog, self.jobs)
+            return
+        self.cover.stop()
+        self.jobs.interrupt_previews()
         if self.tabs.widget(index) == self.files:
             self.files.activate()
         elif self.tabs.widget(index) in (self.stock, self.costs):
@@ -134,7 +140,8 @@ class Detail(QDialog):
         self.edit.setEnabled(not archived)
         self.archive.setText("Restore" if archived else "Archive…")
         self.text.setPlainText(_overview(product))
-        self.cover.load(product.cover, self.catalog.gallery, self.jobs)
+        if self.tabs.currentIndex() == 0:
+            self.cover.load_cover(product, self.catalog, self.jobs)
         if refresh_gallery:
             self.files.display(product)
             self.gallery.display(product)

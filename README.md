@@ -1,6 +1,6 @@
 # MakerHub
 
-MakerHub 0.4.0 is an offline Windows desktop app for managing a manufacturing library. **Phase 4 is ready for review.** Start with [stock, costs and manual recovery](#review-the-mvp) or go to [file management](#review-file-management) and [the catalog](#review-the-catalog). Use disposable test data while reviewing the app.
+MakerHub 0.5.5 is an offline Windows desktop app for managing a manufacturing library. **Phases 5 and 5.5 are approved.** Start with [bulk import](#review-bulk-import) and [file previews](#review-file-previews). Earlier walkthroughs cover [the MVP](#review-the-mvp), [file management](#review-file-management) and [the catalog](#review-the-catalog). Use disposable test data while reviewing the app.
 
 ## Run the prepared workspace
 
@@ -20,6 +20,36 @@ $profileFolder = [System.IO.Directory]::CreateTempSubdirectory("makerhub-review-
 ```
 
 Reuse the same profile to check restart behavior. A profile holds preferences separately from the library. Keep test libraries in a different temporary folder. If an open fails, preserve the folder and choose another. Never delete a lock file to force access. A closed library can retain its lock file.
+
+## Review bulk import
+
+Open **Library → Import…** or press **Ctrl+I**. Add files or folders from the picker, or drop them into Library or the selection screen. Keep the original structure. The grouping choice controls how many products you get.
+
+| Your selection | Choose | Result |
+|---|---|---|
+| Several independent 3MF, STL or DXF designs | One product per file | One editable draft per file. A folder in this mode includes every nested file separately. |
+| A resin project with a CHITUBOX file and two CTBs | One product per folder | One draft with all three attachments. Select several project folders to make several drafts. |
+| A parent containing three laser projects with nested thickness and kerf folders | One product per immediate subfolder | Three drafts. Nested folders stay with their project. Check **Skipped** for loose files at the root and any empty or unreadable folders. |
+| New files for a saved product | Add to an existing product | Search by name or ID. The product keeps its ID, metadata, revisions and chosen cover. |
+
+1. Select the grouping mode and name cleanup options. **Review files** scans and hashes the selection. Nothing is imported yet. Choose the folder mode explicitly when dropping a project folder.
+2. Check suggested names, categories and roles. 3MF usually suggests FDM, CHITUBOX and CTB suggest SLA, and DXF, SVG and LightBurn suggest Laser. A plain STL or OBJ suggests general 3D printing unless the folder or project gives a stronger clue. Press **F2** to rename. Select several product rows to **Merge into first** or **Exclude**. Merging keeps the first row’s details. Original names and bytes stay unchanged.
+3. Select a file to see its preview and path. Change roles for selected files, or flag JPEG, PNG or WebP files with **Add to gallery**. The gallery needs an extra managed copy, even for links. Use **Next match** to find identical contents. Choose **Skip**, **Import anyway** or **Attach to existing…**. You can decide all matches together. Matching product names have a separate choice to keep distinct IDs.
+4. **Properties** starts with all included products selected. Edits check the affected fields. Use **Apply to selection**, then select a smaller set for overrides. **Review import** also applies pending edits. Managed copies are the default. External links rely on the originals staying accessible in their current locations.
+5. Check the file mapping, skipped items, required space and any extra image copies. **Back** and **Cancel** are available before **Import**. During import, Cancel keeps completed products and rolls back the current group. The result lists product IDs and errors per file. Fix source problems, then use **Review unfinished** to retry only incomplete groups.
+
+After an interruption, reopen the library for recovery and scan the selection again. Review matching content before importing. Completed products persist, but unsaved wizard edits live only in the open dialog. For direct additions, **Library → Attach files…** and the product’s **Files** tab remain available.
+
+## Review file previews
+
+1. Create a test product without photos. In **Files → Add files…**, import a small STL or OBJ as a managed copy. Select it and choose **Preview…**, double-click the row or press Enter.
+2. Drag to rotate, right-drag to pan and scroll to zoom. **Fit** recenters the current angle. **Reset** also restores the starting angle. With the model focused, use the arrows to rotate, Shift + arrows to pan, + / − to zoom, F to fit and R to reset. Escape closes the preview.
+3. Check **Overview** and the library card for an automatic image. Add a Bambu Studio 3MF with a saved image to the same product. Its designated picture, or the first available plate, should replace the generated cover. The 3MF preview is static and may show only one plate. MakerHub reads it directly from the file. Bambu Studio need not be installed.
+4. In **Images**, add two photos. The first takes priority over all file previews. Choose the second with **Use as cover**. Remove the chosen photo to return to the first, then remove the remaining photo to see the automatic preview again.
+5. Try a simple SVG. Its static image can supply a cover when there is no photo, embedded 3MF image or mesh preview. Thin vector strokes may be emphasized for visibility. Use the original for manufacturing.
+6. Try a file with no supported preview. It remains available for file management. If a link changes, use **Check files** and review the change before relinking. With no working OpenGL support, a readable model still has a static preview.
+
+Preview limits are **64 MiB per STL/OBJ**, **500,000 triangles**, **128 MiB per 3MF** and **4 MiB per SVG**. Very complex models can reach the processing limits sooner. OBJ previews show geometry without textures or external materials. You can still attach larger files within the normal file limits. See [viewer notes](docs/VIEWER.md) for compatibility and limits.
 
 ## Review the MVP
 
@@ -60,7 +90,7 @@ Expect **114.50 CZK per batch** and **28.63 CZK per unit**. Choose **Unit prices
 
 Use a new test library and two separate local folders outside the library and project, one for test files and one for exports. Avoid synced locations. Two text files with different contents and a subfolder containing a sample design are enough to try the workflow.
 
-1. Choose **New product**, enter a name and save. Open **Files** between **Overview** and **Images**. For an existing product you can also use **Import files…** on the Library screen and choose the product first.
+1. Choose **New product**, enter a name and save. Open **Files** between **Overview** and **Images**. For an existing product you can also use **Attach files…** on the Library screen and choose the product first.
 2. Choose **Add folder…**, select your sample folder, then choose **Managed copy** and **Production-ready**. Review the selection and choose **Import selected**. The folder is read once. Adding the same files again should flag duplicates. Cancel that second import.
 3. Select a text file and choose **Revisions… → Add revision…**. Pick a different text file and enter a note. In **Revisions…**, select the earlier version and choose **Make current**. Both versions should remain listed. **File details…** lets you change a role or archive and restore the file.
 4. Choose **Add files… → External link** for a disposable document. Rename that document outside MakerHub, then choose **Check files**. The link should show **Missing**. Use **Relink…** to select the renamed document. A change to its contents needs explicit acceptance. **Snapshot…** creates a separate managed file and keeps the link.
@@ -96,13 +126,17 @@ py -3.14 -m venv .venv
 
 In this prepared workspace the base Python lives under `.tools\cpython`. The virtual environment depends on it. Do not move or remove it while using this environment. If the Python launcher is unavailable, the exact local interpreter and setup commands appear in [the progress log](PROGRESS.md). When the temporary build path contains braces, set `$env:TMPDIR = (New-Item -ItemType Directory -Force -Path .tools\build-temp).FullName` for the editable installation.
 
-## Verify the MVP
+## Verify MakerHub
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
 Tests use temporary profiles and library fixtures. Windows needs permission to create hard links and a junction in the temporary directory. To run with visible native windows, set `$env:MAKERHUB_DESKTOP_TEST = '1'` in the test shell before running pytest. Test windows close automatically. Check the [roadmap](docs/ROADMAP.md) and [approval record](docs/DECISIONS.md) before further work.
+
+Run `.\.venv\Scripts\python.exe -m pytest -q -s tests/benchmark_preview.py` for a disposable 327,680-triangle model and repeated cache read. The two interactive graphics checks in the main suite require the visible native window setting above.
+
+Run `.\.venv\Scripts\python.exe -m pytest -q -s tests/test_import_ui.py -k hundreds` for two 300-file workflows. The timings cover review and import in disposable libraries.
 
 For a separate measurement of two pages of filtered results from 10,000 synthetic products, run `.\.venv\Scripts\python.exe -m pytest -q -s tests/benchmark_catalog.py`. The measurement excludes UI rendering and thumbnail work.
 
@@ -114,9 +148,11 @@ Run `.\.venv\Scripts\python.exe -m pytest -q -s tests/benchmark_backup.py` for a
 |---|---|
 | Original product baseline, proposed clarifications and worked examples | [Requirements](docs/REQUIREMENTS.md) |
 | Platform options, package compatibility and component boundaries | [Architecture](docs/ARCHITECTURE.md) |
+| Windows viewer comparison and preview limits | [Viewer](docs/VIEWER.md) |
 | Data types, relationships, invariants and rollout by phase | [Schema](docs/SCHEMA.md) |
 | Library selection, interrupted imports, upgrades and recovery | [Storage](docs/STORAGE.md) |
 | Windows screen layouts, navigation and accessibility | [Wireframes](docs/UI.md) |
+| Phase 5.5 bulk import modes and acceptance checks | [Requirements](docs/REQUIREMENTS.md#bulk-import) · [Development prompt](prompts/05.5-bulk-import.md) |
 | Risks, acceptance checks and order of work | [Roadmap](docs/ROADMAP.md) |
 
 Use [the progress log](PROGRESS.md) and [agent instructions](AGENTS.md) at the start of every session. Follow one numbered prompt per approved phase, beginning with [planning](prompts/00-planning.md). After an interruption use [the resume prompt](prompts/RESUME.md). Keep libraries, backups and private data outside the repository.

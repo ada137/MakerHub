@@ -10,24 +10,29 @@ from alembic.util.exc import CommandError
 from sqlalchemy.exc import SQLAlchemyError
 
 from makerhub.domain.models import Library, LibraryError, Location, Problem, UpgradeRequired
-from makerhub.integrations.windows import LocalFolders, exclusive_lock, regular_file, validate_name
+from makerhub.integrations.preview_process import process
 from makerhub.integrations.shell import WindowsShell
-from makerhub.storage.delivery import Delivery, Shell
-from makerhub.storage import recovery
+from makerhub.integrations.windows import LocalFolders, exclusive_lock, regular_file, validate_name
 from makerhub.services.attachments import Attachments
-from makerhub.storage.asset_files import AssetFiles
-from makerhub.storage.assets import AssetRecords
-from makerhub.storage.transfers import Receipts
 from makerhub.services.catalog import Catalog
 from makerhub.services.gallery import Gallery
+from makerhub.services.imports import Imports
+from makerhub.services.previews import Previews
 from makerhub.services.workshop import Workshop
-from makerhub.storage.inventory import Ledger
-from makerhub.storage.costing import CostRecords
+from makerhub.storage import recovery
+from makerhub.storage.asset_files import AssetFiles
+from makerhub.storage.assets import AssetRecords
 from makerhub.storage.catalog import Products
-from makerhub.storage.image_files import ImageFiles
-from makerhub.storage.photos import PhotoRecords
+from makerhub.storage.costing import CostRecords
 from makerhub.storage.database import DATABASE, Schema
+from makerhub.storage.delivery import Delivery, Shell
 from makerhub.storage.files import read_record, write_record
+from makerhub.storage.image_files import ImageFiles
+from makerhub.storage.imports import ImportRecords
+from makerhub.storage.inventory import Ledger
+from makerhub.storage.photos import PhotoRecords
+from makerhub.storage.preview_files import PreviewFiles
+from makerhub.storage.transfers import Receipts
 
 MARKER = "makerhub.json"
 PENDING = "creation.pending"
@@ -108,13 +113,18 @@ class LibraryStore:
                     library = self._open(root, expected, approved)
                 receipts = Receipts(self.profile, library.location.library_id.hex)
                 depot = AssetFiles(root, receipts)
-                files = Attachments(AssetRecords(root, self.now_ns), depot, Delivery(depot, self.shell))
+                previews = Previews(PreviewFiles(depot), process)
+                attachments = AssetRecords(root, self.now_ns)
+                files = Attachments(attachments, depot, Delivery(depot, self.shell), previews)
                 if library.revision in ("0003_files", "0004_mvp"):
                     files.recover()
-                gallery = Gallery(PhotoRecords(root, self.now_ns), ImageFiles(root, receipts))
+                images = PhotoRecords(root, self.now_ns)
+                gallery = Gallery(images, ImageFiles(root, receipts))
                 gallery.recover()
                 workshop = Workshop(Ledger(root, self.now_ns), CostRecords(root, self.now_ns))
-                catalog = Catalog(Products(root, self.now_ns), gallery, files, workshop)
+                products = Products(root, self.now_ns)
+                imports = Imports(ImportRecords(products, attachments, images), files, gallery)
+                catalog = Catalog(products, gallery, files, workshop, imports)
                 return Session(library, stack.pop_all(), catalog)
         except (OSError, sqlite3.Error, SQLAlchemyError, CommandError) as exc:
             raise LibraryError(_error(exc)) from exc

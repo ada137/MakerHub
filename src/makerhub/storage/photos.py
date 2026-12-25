@@ -59,18 +59,21 @@ class PhotoRecords:
 
     def commit(self, op: str, pid: str, photos: tuple[Photo, ...]) -> None:
         with transaction(self.db, write=True) as db:
-            now = _check_product(db, pid, self.now_ns() // 1000)
-            start = db.exec_driver_sql("""
-                SELECT coalesce(max(position),-1)+1 FROM product_image
-                WHERE product_id=? AND removed_at IS NULL
-            """, (pid,)).scalar_one()
-            db.exec_driver_sql("INSERT INTO file_commit VALUES (?,'image',?,?)", (op, len(photos), now))
-            db.exec_driver_sql("""
-                INSERT INTO product_image
-                (id,product_id,commit_id,original_name,relative_path,bytes,sha256,position,created_at)
-                VALUES (?,?,?,?,?,?,?,?,?)
-            """, [(p.id, pid, op, p.name, p.relative_path, p.size, p.digest, start+i, now)
-                  for i, p in enumerate(photos)])
+            self.commit_in(db, op, pid, photos)
+
+    def commit_in(self, db: Connection, op: str, pid: str, photos: tuple[Photo, ...]) -> None:
+        now = _check_product(db, pid, self.now_ns() // 1000)
+        start = db.exec_driver_sql("""
+            SELECT coalesce(max(position),-1)+1 FROM product_image
+            WHERE product_id=? AND removed_at IS NULL
+        """, (pid,)).scalar_one()
+        db.exec_driver_sql("INSERT INTO file_commit VALUES (?,'image',?,?)", (op, len(photos), now))
+        db.exec_driver_sql("""
+            INSERT INTO product_image
+            (id,product_id,commit_id,original_name,relative_path,bytes,sha256,position,created_at)
+            VALUES (?,?,?,?,?,?,?,?,?)
+        """, [(p.id, pid, op, p.name, p.relative_path, p.size, p.digest, start+i, now)
+              for i, p in enumerate(photos)])
 
     def committed(self, op: str, pid: str, photos: tuple[Photo, ...]) -> bool:
         with transaction(self.db) as db:

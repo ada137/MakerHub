@@ -114,12 +114,13 @@ class Card(QStyledItemDelegate):
         painter.fillRect(photo, palette.alternateBase())
         if product.id in model.photos:
             pixmap = model.photos[product.id].scaled(
-                photo.size(), Qt.AspectRatioMode.KeepAspectRatioByExpanding, Qt.TransformationMode.SmoothTransformation
+                photo.size(), (Qt.AspectRatioMode.KeepAspectRatioByExpanding if product.cover
+                               else Qt.AspectRatioMode.KeepAspectRatio), Qt.TransformationMode.SmoothTransformation
             )
             painter.drawPixmap(photo.center().x() - pixmap.width() // 2, photo.center().y() - pixmap.height() // 2, pixmap)
         else:
             painter.setPen(muted)
-            painter.drawText(photo, Qt.AlignmentFlag.AlignCenter, "No photo" if not product.cover else "No preview")
+            painter.drawText(photo, Qt.AlignmentFlag.AlignCenter, "No preview" if product.cover or product.has_files else "No photo")
         painter.restore()
         font = QFont(option.font)
         font.setPixelSize(16)

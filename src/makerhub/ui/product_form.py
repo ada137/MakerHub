@@ -20,7 +20,7 @@ LABELS = {"category": "Category", "technology": "Technologies", "tag": "Tags",
           "material": "Materials", "collection": "Collections", "status": "Status", "stock": "Stock"}
 
 
-def _encode(values: tuple[str, ...]) -> str:
+def encode_names(values: tuple[str, ...]) -> str:
     output = StringIO()
     csv.writer(output).writerow(values)
     return output.getvalue().strip()
@@ -32,18 +32,22 @@ class Names(QWidget):
     def __init__(self, caption: str, options: tuple[str, ...], current: tuple[str, ...]) -> None:
         super().__init__()
         self.options = options
-        self.field = QLineEdit(_encode(current))
+        self.field = QLineEdit(encode_names(current))
         self.field.setAccessibleName(caption)
         self.field.setPlaceholderText("Separate names with commas")
         self.setFocusProxy(self.field)
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
         row.addWidget(self.field)
-        pick = button("Choose…")
-        pick.setAccessibleName(f"Choose {caption.lower()}")
-        pick.setEnabled(bool(options))
-        pick.clicked.connect(self._pick)
-        row.addWidget(pick)
+        self.pick = button("Choose…")
+        self.pick.setAccessibleName(f"Choose {caption.lower()}")
+        self.pick.setEnabled(bool(options))
+        self.pick.clicked.connect(self._pick)
+        row.addWidget(self.pick)
+
+    def set_options(self, values: tuple[str, ...]) -> None:
+        self.options = values
+        self.pick.setEnabled(bool(values))
 
     def names(self) -> tuple[str, ...]:
         try:
@@ -70,7 +74,7 @@ class Names(QWidget):
         if action:
             name = action.data()
             values = tuple(v for v in current if key(v) != key(name)) if key(name) in selected else (*current, name)
-            self.field.setText(_encode(values))
+            self.field.setText(encode_names(values))
         menu.deleteLater()
 
 

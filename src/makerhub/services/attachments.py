@@ -12,6 +12,8 @@ from makerhub.domain.assets import (
 from makerhub.domain.catalog import CatalogError
 from makerhub.domain.models import LibraryError, Problem
 from makerhub.services.exports import Exports, Output
+from makerhub.domain.previews import Rendered
+from makerhub.services.previews import Previews
 
 
 class FileData(Protocol):
@@ -41,27 +43,32 @@ class Depot(Protocol):
 
 
 class Attachments:
-    def __init__(self, data: FileData, files: Depot, output: Output) -> None:
+    def __init__(self, data: FileData, files: Depot, output: Output, previews: Previews) -> None:
+        self.previews = previews
         self.data, self.files = data, files
-        self.exports = Exports(data, output, self._active)
+        self.exports = Exports(data, output, self.require_active)
         self._closed = False
         self._blocked = False
 
     def close(self) -> None:
         self._closed = True
 
-    def _active(self) -> None:
+    def require_active(self) -> None:
         if self._closed:
             raise CatalogError("The previous library is closed.")
         if self._blocked:
             raise CatalogError("Reopen the library to check an interrupted operation. Preserve all copies.")
 
     def list(self, pid: str) -> tuple[Asset, ...]:
-        self._active()
+        self.require_active()
         return self.data.list(pid)
 
+    def preview(self, pid: str, aid: str, update: Update | None = None) -> Rendered:
+        self.require_active()
+        return self.previews.load(self.data.get(pid, aid), update)
+
     def review(self, paths: Sequence[Path], update: Update | None = None) -> Review:
-        self._active()
+        self.require_active()
         result = self.files.review(paths, Meter(update))
         known = self.data.duplicates({s.digest for s in result.accepted})
         rows = []
@@ -73,7 +80,7 @@ class Attachments:
     def import_files(self, pid: str, sources: Sequence[Source], *, mode: str = "managed",
                      role: str = "source", note: str = "", revision_of: str | None = None,
                      snapshot_of: str | None = None, update: Update | None = None) -> tuple[Asset, ...]:
-        self._active()
+        self.require_active()
         if not 1 <= len(sources) <= MAX_COUNT or mode not in MODES or role not in ROLES:
             raise CatalogError("Choose valid files, a role and an import mode.")
         sources = tuple(sources)
@@ -120,8 +127,11 @@ class Attachments:
         added = {item.asset for item in items}
         return tuple(a for a in self.data.list(pid) if a.id in added)
 
+    def rollback_batch(self, batch: Batch, staged: set[str]) -> bool:
+        return self._reconcile(batch, staged)
+
     def recover(self) -> None:
-        self._active()
+        self.require_active()
         self._reconcile(None, set())
 
     def _reconcile(self, active: Batch | None, staged: set[str]) -> bool:
@@ -150,11 +160,11 @@ class Attachments:
         return result
 
     def revisions(self, pid: str, aid: str) -> tuple[Revision, ...]:
-        self._active()
+        self.require_active()
         return self.data.revisions(pid, aid)
 
     def select(self, pid: str, aid: str, rid: str, update: Update | None = None) -> None:
-        self._active()
+        self.require_active()
         file = self.data.get(pid, aid)
         rev = next((r for r in self.data.revisions(pid, aid) if r.id == rid), None)
         if not rev:
@@ -166,7 +176,7 @@ class Attachments:
 
     def relink(self, pid: str, aid: str, source: Source, *, accept_changed: bool = False,
                update: Update | None = None) -> None:
-        self._active()
+        self.require_active()
         old = self.data.get(pid, aid)
         if not old.path:
             raise CatalogError("Choose a linked file.")
@@ -176,7 +186,7 @@ class Attachments:
         self.data.relink(pid, aid, source, accept_changed)
 
     def classify(self, pid: str, aid: str, role: str, *, archived: bool = False) -> None:
-        self._active()
+        self.require_active()
         if role not in ROLES:
             raise CatalogError("Choose a file role.")
         self.data.classify(pid, aid, role, archived)

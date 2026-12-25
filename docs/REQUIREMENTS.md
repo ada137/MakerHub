@@ -1,5 +1,5 @@
 # MakerHub — Product specification
-The owner approved [D1–D8](DECISIONS.md) on 2026-12-21 through Phase 4. The later baseline remains proposed. All UI and project documentation in English.
+The owner approved [D1–D9 and the Phase 5.5 scope](DECISIONS.md). Later milestones remain proposals. All UI and project documentation in English.
 
 ## Product and scope
 Local-first, offline, single-user Windows desktop application for digital manufacturing assets and physical inventory. Support 3D printing, laser engraving, laser cutting, CNC and user-defined technologies; a product may use several technologies. No accounts, mandatory cloud, machine control, scraping or marketplace integration. MVP includes catalog, file management, basic stock, costs and manual backup. Later milestones deliver all advanced features below.
@@ -10,13 +10,18 @@ Local-first, offline, single-user Windows desktop application for digital manufa
 | LIB-01 | Create, edit, duplicate metadata, archive and restore products; stable human-readable ID and internal UUID; name required; description, category, collections, tags, technologies, status, favorite, source URL, author, license, notes and timestamps. | MVP |
 | LIB-02 | Responsive image-card grid and sortable table, combined search and filters (technology, category, collection, tag, status, material, stock, favorite); clear filters, empty states and persistent view preferences. | MVP |
 | LIB-03 | Import user photos via picker or drag/drop, multiple images, choose cover, reorder, remove; preserve original and generate cached thumbnails; manual cover takes precedence over automatic preview. | MVP |
-| FILE-01 | Attach arbitrary file types and folders; recognize STL, OBJ, 3MF, STEP, SVG, DXF, G-code, NC, PDF, ZIP and images without requiring preview support. Roles: source, production-ready, documentation, other. | MVP |
+| FILE-01 | Attach arbitrary file types and folders; recognize STL, OBJ, 3MF, STEP, SVG, DXF, AI, CDR, LightBurn, CHITUBOX, CTB, G-code, NC, PDF, ZIP and images without requiring preview support. Roles: source, production-ready, documentation, other. | MVP |
 | FILE-02 | Managed copies or explicit external links; relative managed paths, absolute external paths, missing-link detection and relink; never modify original sources. | MVP |
 | FILE-03 | Copy selected files or current production-ready set to Windows known Desktop folder or configurable destination; default product-named subfolder for sets; conflict dialog skip/rename/explicit overwrite, no silent overwrite; report partial failures. Open with OS association, reveal in Explorer. Never execute machine instructions. | MVP |
 | FILE-04 | Immutable managed revisions, revision note/date/hash, current revision selection, rollback by selecting earlier revision; linked files are not versioned unless explicitly snapshotted. SHA-256 duplicate warning, not automatic deletion. | MVP |
 | INV-01 | Integer finished-product stock, location, optional reorder threshold; stock movements for opening balance, production, use, gift, damage, adjustment, sale and return. Audit trail; no negative stock by default; reverse mistakes via compensating movement. | MVP |
 | COST-01 | Manual unit cost or calculated estimate; optional sale price; distinguish unknown from zero. Currency configurable (default CZK); no implicit FX conversion. | MVP |
-| VIEW-01 | Automatic cached STL/OBJ thumbnails; evaluate 3MF support separately; unsupported/corrupt formats get placeholders. Interactive rotate, pan, zoom, reset and fit for supported meshes; no mesh editing. | Later |
+| VIEW-01 | Generate cached STL/OBJ thumbnails and use embedded static 3MF package or plate images. Unsupported or corrupt files get placeholders. Support read-only rotate, pan, zoom, reset and fit for STL/OBJ. | 5 |
+| IMPORT-01 | Create one product per file, one per folder or one per immediate subfolder, or attach to an existing product. Preserve relative paths. | 5.5 |
+| IMPORT-02 | Review proposed products, clean names, merge selections, apply shared metadata and edit file roles and photo suggestions. | 5.5 |
+| IMPORT-03 | Review duplicate content, name collisions, disk requirements and errors. Support cancellation, independent product outcomes and safe retries. | 5.5 |
+| IMPORT-04 | Offer offline drag and drop and file or folder pickers through a keyboard-accessible Library import wizard. | 5.5 |
+| VIEW-02 | Add bounded offline SVG thumbnails with a placeholder on unsafe, unsupported or failed rendering. | 5.5 |
 | MAT-01 | Materials: name, type, unit (g, kg, mm², m², piece etc.), supplier, price per unit, stock, reorder threshold, location; compatible unit conversions only; movement history. | Later |
 | MACH-01 | Machine profiles: name, technology, model, nominal power, hourly wear rate, notes, active/archive. No machine connection. | Later |
 | PROD-01 | Production recipes with multiple steps, machines, material quantities, settings and file revisions; jobs with date, planned and good/rejected quantities, duration, actual consumption and cost snapshots. Complete once atomically, add good stock and deduct actual material; reverse through explicit correction. | Later |
@@ -25,6 +30,27 @@ Local-first, offline, single-user Windows desktop application for digital manufa
 | REPORT-01 | Dashboard with counts, low stock, recent activity; reports for stock, production, material use, revenue and estimated margins; date filters; CSV UTF-8 and XLSX export with units/currency, no formula injection. | Later |
 | BACK-01 | Manual consistent backup and validated restore of database, managed assets and settings; external files excluded and clearly listed; restore preview and safety backup; no destructive overwrite without confirmation. | MVP |
 | BACK-02 | Configurable automatic backups while app is running, retention and destination, last-success status and error reporting; no deletion outside owned backup directory. | Later |
+
+## Bulk import
+
+The [Phase 5.5 wizard](UI.md#bulk-import-wizard) starts from Library. The user decides which files belong together. Keep the existing Files actions available for an individual product.
+
+| Mode | Proposed result |
+|---|---|
+| Individual files | Each selected file proposes a new product named from its filename. |
+| One folder | The folder name proposes one product. Include its files and nested subfolders. |
+| Immediate subfolders | Propose one product per direct child folder and keep deeper levels together. List root files and empty or unreadable folders separately for review. Never silently discard them. |
+| Existing product | Choose an eligible product by name and ID. Attach the selection while retaining existing metadata, cover and revisions. |
+
+**Names and metadata.** Default cleanup removes the final file extension, replaces underscores and plus signs with spaces and strips leading list numbers such as `01_`. Offer optional CamelCase splitting and capitalization. Preserve Czech characters, dimensions, versions, original paths and filenames. Show original and proposed values together. Allow direct edits, grouping proposed rows into one product and excluding rows from this run. Apply technology, category, collections, tags, materials, author, source URL, license, status and storage mode to selected proposals. Use existing catalog validation. Default to managed copies and draft products, with explicit read-only links available.
+
+**Editable suggestions.** Suggest Source for STL, OBJ, 3MF, STEP, CHITUBOX, LightBurn, SVG, AI, CDR and DXF. Suggest Production-ready for CTB, G-code and NC, Documentation for PDF and text, and Other for unknown formats. Offer JPEG, PNG and WebP files as gallery candidates with explicit confirmation. Preserve the attachment set and disclose any extra managed image copy. Keep chosen photos first and preserve D9 priority for existing formats. Offer SVG after STL/OBJ when no higher-priority cover is available. A role never authorizes execution.
+
+**Category and technology suggestions.** Use extensions and nearby folder and filename words as clues. Suggest 3D print · FDM for typical 3MF projects, 3D print · SLA for CHITUBOX, CTB and resin projects, and 3D printing for ambiguous meshes. Retain the broader 3D printing technology for both processes. Suggest Laser for SVG, DXF, AI, CDR and LightBurn with cutting or engraving as the technology. NC suggests CNC. When several processes apply, leave the single category open and show the relevant technologies. The user can correct the suggestions in Properties. An import into an existing product keeps its metadata.
+
+**Conflicts and recovery.** Compare SHA-256 within the selection and against the library. For identical content offer Skip, Import anyway or Attach to existing product. For matching product names allow renaming or keeping separate products with distinct IDs. Distinct content with the same filename in different folders must remain distinguishable. Show all unresolved conflicts before writing. Never silently replace, rename or delete sources. A repeated selection must identify existing matches. Keep completed products, reconcile interrupted work and make failed or unstarted proposals easy to retry.
+
+Advanced product variants are [D13](DECISIONS.md), outside this phase. Folder grouping does not assign inventory, prices or a parent/child relationship.
 
 ## UX
 Sidebar: Dashboard, Library, Collections, Production, Inventory, Materials, Machines, Sales, Reports, Settings. Hide unfinished modules or clearly mark unavailable; no fake controls. Library toolbar: search, filters, sort, add, import, grid/table toggle. Cards show cover, name, technology, stock and unit cost. Detail tabs: Overview, Files, Images, Stock, Costs, Production, Sales (as available). Keyboard navigation, accessible labels, visible focus, high-DPI support, resizable window, readable contrast. Light/Dark/System themes via shared design tokens. Confirm destructive actions, show progress for long jobs, allow cancellation where safe. User photos are local imports, not uploads to a server.
@@ -40,7 +66,7 @@ A clean Windows installation launches offline. User can create a product, import
 
 ## Phase 0 clarifications for owner review
 
-The baseline above remains intact. The owner approved the catalog, file, stock, cost and recovery rules in [D5–D8](DECISIONS.md). The recommendations for D9–D12 remain open. See [field definitions](SCHEMA.md), [recovery rules](STORAGE.md), [wireframes](UI.md) and [phase acceptance](ROADMAP.md).
+The baseline above remains intact. The owner approved the catalog, file, stock, cost and recovery rules in [D5–D8](DECISIONS.md). [D9](VIEWER.md) approves the Phase 5 viewer and static 3MF previews. D10–D13 remain open. See [field definitions](SCHEMA.md), [recovery rules](STORAGE.md), [wireframes](UI.md) and [phase acceptance](ROADMAP.md).
 
 ### Finding the right product · approved D5 catalog behavior
 
@@ -51,7 +77,7 @@ Implement the product, search and photo rules below in Phase 2. QR, stock, jobs 
 - Duplicate descriptive fields, source information, category, technologies, tags, collections and material names into a new draft. Clear favorite and omit photos, files, balances, costs, prices, recipes and transactions. Show the scope before saving.
 - One optional category and any number of technologies, collections, tags and named materials. Create material names with the catalog so the material filter works before inventory profiles exist. Phase 4 adds In stock, Out of stock and Low stock filters based on total finished units. Product material labels describe intended use. Actual consumption comes from job records.
 - Search display ID, UUID, name, description, author and assigned tag names. Normalize Unicode, fold case and treat punctuation, percent and underscore literally. Match all search terms, allow any selected value within a filter and require every active filter group. Sort ties by UUID. Persist view, sort and column widths per library. Start a new session with a clear search.
-- Keep original image bytes. For the gallery start with single-frame JPEG, PNG and WebP, at most 50 MiB and 40 megapixels per image. Detect the format from content, respect orientation in thumbnails and report skipped items. Other formats can be attachments. Use a chosen photo, then the first remaining photo, then a supported mesh thumbnail, then a placeholder. Removing a photo hides it and preserves the managed original pending a separate cleanup policy.
+- Keep original image bytes. For the gallery start with single-frame JPEG, PNG and WebP, at most 50 MiB and 40 megapixels per image. Detect the format from content, respect orientation in thumbnails and report skipped items. Other formats can be attachments. Use a chosen photo, then the first remaining photo, then an embedded 3MF image (designated thumbnail, then first available plate), then a rendered STL/OBJ thumbnail, then static SVG, then a placeholder. Removing a photo hides it and preserves the managed original pending a separate cleanup policy.
 
 ### Files · approved D6
 

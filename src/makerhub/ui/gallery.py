@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (
 )
 
 from makerhub.domain.catalog import Candidate, CatalogError, Photo, Preview, Product
+from makerhub.services.catalog import Catalog
 from makerhub.services.gallery import Gallery
 from makerhub.ui.jobs import Jobs
 from makerhub.ui.widgets import CheckList, button, label
@@ -67,26 +68,45 @@ class Picture(QLabel):
         self.setTextFormat(Qt.TextFormat.PlainText)
         self._request = 0
 
-    def load(self, photo: Photo | None, gallery: Gallery, jobs: Jobs) -> None:
+    def _start(self, message: str) -> int:
         self._request += 1
-        self.setText("Loading…" if photo else "No photo")
+        self.setText(message)
+        self.setAccessibleName(message)
+        return self._request
+
+    def _show(self, data: bytes | None, name: str, missing: str) -> None:
+        pixmap = QPixmap()
+        if data and pixmap.loadFromData(data, "PNG"):
+            scale = self.devicePixelRatioF()
+            preview = pixmap.scaled(
+                round(252 * scale), round(216 * scale), Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            preview.setDevicePixelRatio(scale)
+            self.setPixmap(preview)
+            self.setAccessibleName(name)
+        else:
+            self.setText(missing)
+            self.setAccessibleName(missing)
+
+    def load(self, photo: Photo | None, gallery: Gallery, jobs: Jobs) -> None:
+        token = self._start("Loading…" if photo else "No photo")
         if not photo:
             return
-        token = self._request
 
         def done(data: bytes | None, error: str) -> None:
-            if token != self._request:
-                return
-            pixmap = QPixmap()
-            if data and pixmap.loadFromData(data, "PNG"):
-                self.setPixmap(pixmap.scaled(
-                    252, 216, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation
-                ))
-                self.setAccessibleName(photo.name)
-            else:
-                self.setText("Photo unavailable")
+            if token == self._request:
+                self._show(data, photo.name, "Photo unavailable")
 
         jobs.submit(lambda: gallery.preview(photo), done)
+
+    def load_cover(self, product: Product, catalog: Catalog, jobs: Jobs) -> None:
+        if product.cover or not product.has_files:
+            self.load(product.cover, catalog.gallery, jobs)
+            return
+        token = self._start("Loading preview…")
+        jobs.thumbnail(lambda update: catalog.cover(product, update), lambda: token == self._request,
+                       lambda data, error: self._show(data, "Automatic file preview", "No preview"))
 
     def stop(self) -> None:
         self._request += 1

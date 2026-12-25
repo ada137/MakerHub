@@ -8,7 +8,8 @@ from PySide6.QtWidgets import (
     QAbstractItemView, QDialog, QFileDialog, QHBoxLayout, QMessageBox, QPushButton, QVBoxLayout, QWidget,
 )
 
-from makerhub.domain.assets import ROLES, Asset, CopyPlan, Source
+from makerhub.domain.assets import ROLES, Asset, Cancelled, CopyPlan, Source
+from makerhub.domain.previews import SUPPORTED
 from makerhub.domain.catalog import CatalogError, Product
 from makerhub.services.attachments import Attachments
 from makerhub.ui.copy_dialogs import CopyReview, CopySummary
@@ -34,12 +35,15 @@ class FilesPanel(QWidget):
         self.add = self._button(head, "Add files…", self.pick, primary=True)
         self.folder = self._button(head, "Add folder…", self._folder)
         head.addStretch()
+        self.preview = self._button(head, "Preview…", self._preview)
+        self.preview.setToolTip("View an STL or OBJ model, saved 3MF image or static SVG. Enter opens a preview.")
         self.check = self._button(head, "Check files", self._check)
         self.table = table(("Name", "Role", "Storage", "Version", "State"), "Product files")
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         for column, width in enumerate((162, 108, 93, 113), start=1):
             self.table.setColumnWidth(column, width)
         self.table.itemSelectionChanged.connect(self._selection)
+        self.table.cellActivated.connect(lambda *_: self.preview.click())
         self.body.addWidget(self.table, 1)
         self.empty = label("Add files or a folder to this product. Choose managed copies or read-only links.",
                            "muted", wrap=True)
@@ -99,7 +103,9 @@ class FilesPanel(QWidget):
             if file.id == select:
                 selected = i
             state = "Archived" if file.archived else self.states.get(file.id, "Unchecked")
-            row_values(self.table, i, (file.name, ROLES[file.role], "Link" if file.path else "Managed",
+            name = f"{file.name}\n{file.group}" if file.group else file.name
+            self.table.setRowHeight(i, 60 if file.group else 39)
+            row_values(self.table, i, (name, ROLES[file.role], "Link" if file.path else "Managed",
                                        f"r{file.current.number}" if file.current else "—", state))
         if self.rows:
             self.table.selectRow(selected)
@@ -133,6 +139,7 @@ class FilesPanel(QWidget):
         editable = active and self.product.archived_at is None
         linked = bool(file and file.path)
         ready = bool(file and self.states.get(file.id) == "Ready")
+        self.preview.setEnabled(active)
         self.details.setEnabled(bool(file))
         self.history.setVisible(not linked)
         self.history.setEnabled(active)
@@ -149,6 +156,26 @@ class FilesPanel(QWidget):
             self.info.display(f"{file.kind}    ·    {file.size:,} bytes    ·    {path}")
         else:
             self.info.display("Use Ctrl or Shift to select more than one file." if self.rows else "")
+
+    def _preview(self) -> None:
+        from makerhub.ui.preview import PreviewDialog
+
+        asset, = self._selected()
+        result = None
+        message = ""
+        if asset.kind in SUPPORTED:
+            try:
+                result = self.jobs.transfer(
+                    self, "Preparing preview…",
+                    lambda update: self.files.preview(asset.product, asset.id, update),
+                )
+            except Cancelled:
+                return
+            except CatalogError as exc:
+                message = str(exc)
+        dialog = PreviewDialog(self, asset, result, message)
+        dialog.exec()
+        dialog.deleteLater()
 
     def _changed(self, aid: str, *, checked: bool = True) -> None:
         if checked:

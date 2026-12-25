@@ -6,7 +6,7 @@ from uuid import UUID
 
 from makerhub.domain.models import Library, Theme
 
-VERSION = "0.4.0"
+VERSION = "0.5.5"
 HEAD = "0004_mvp"
 MANIFEST_LIMIT = 64 * 1024**2
 ENTRY_LIMIT = 250_000

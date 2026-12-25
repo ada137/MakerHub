@@ -76,7 +76,7 @@ Allow a sheet with incomplete inputs, label gaps and retain its original lines. 
 
 ## Phase 5 · Derived previews
 
-No authoritative tables. Key derived data by source hash, renderer version and output size. A linked file needs a fresh identity check before rendering. Eviction or cache loss cannot change a cover choice.
+Phases 5 and 5.5 stay on `0004_mvp`. A bulk import reuses the asset and optional image commit records in one transaction per product. Classification suggestions use the existing category and technology fields. Wizard plans are transient. The catalog projects active file presence from the existing asset index. There are no new tables or persistent references to a preview. Key disposable PNGs by hash, file kind, renderer version and output size. Verify current source identity before using even a cached preview. [Cache loss](STORAGE.md) cannot change a cover choice.
 
 ## Phase 6 · Materials, machines and production
 

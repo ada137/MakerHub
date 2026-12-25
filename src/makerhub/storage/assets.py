@@ -113,29 +113,34 @@ class AssetRecords:
     def commit(self, batch: Batch, sources: tuple[Source, ...], role: str, note: str,
                revision_of: str | None, snapshot_of: str | None) -> None:
         with transaction(self.db, write=True) as db:
-            pid = batch.product
-            now = self._touch(db, pid)
-            if revision_of:
-                _require(db, pid, revision_of, "managed")
-            if snapshot_of:
-                linked = _require(db, pid, snapshot_of, "link")
-                if linked.path != sources[0].path or linked.digest != sources[0].digest:
-                    raise CatalogError("Review and accept the linked file change before taking a snapshot.")
-            db.exec_driver_sql("INSERT INTO file_commit VALUES (?,'asset',?,?)",
-                               (batch.operation, len(batch.items), now))
-            for item, source in zip(batch.items, sources, strict=True):
-                if not revision_of:
-                    external = ((str(source.path), item.size, item.digest, now) if not item.revision
-                                else (None, None, None, None))
-                    db.exec_driver_sql("""
-                        INSERT INTO asset(id,product_id,commit_id,role,mode,group_path,external_path,
-                                          observed_bytes,observed_sha256,observed_at,snapshot_of,created_at)
-                        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
-                    """, (item.asset, pid, batch.operation, role, "managed" if item.revision else "link",
-                          source.group or None, *external, snapshot_of, now))
-                if item.revision:
-                    _insert_revision(db, batch, item, source, note, now)
-            check_pointers(db)
+            self.commit_in(db, batch, sources, (role,) * len(sources), note, revision_of, snapshot_of)
+
+    def commit_in(self, db: Connection, batch: Batch, sources: tuple[Source, ...],
+                  roles: tuple[str, ...], note: str = "", revision_of: str | None = None,
+                  snapshot_of: str | None = None) -> None:
+        pid = batch.product
+        now = self._touch(db, pid)
+        if revision_of:
+            _require(db, pid, revision_of, "managed")
+        if snapshot_of:
+            linked = _require(db, pid, snapshot_of, "link")
+            if linked.path != sources[0].path or linked.digest != sources[0].digest:
+                raise CatalogError("Review and accept the linked file change before taking a snapshot.")
+        db.exec_driver_sql("INSERT INTO file_commit VALUES (?,'asset',?,?)",
+                           (batch.operation, len(batch.items), now))
+        for item, source, role in zip(batch.items, sources, roles, strict=True):
+            if not revision_of:
+                external = ((str(source.path), item.size, item.digest, now) if not item.revision
+                            else (None, None, None, None))
+                db.exec_driver_sql("""
+                    INSERT INTO asset(id,product_id,commit_id,role,mode,group_path,external_path,
+                                      observed_bytes,observed_sha256,observed_at,snapshot_of,created_at)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+                """, (item.asset, pid, batch.operation, role, "managed" if item.revision else "link",
+                      source.group or None, *external, snapshot_of, now))
+            if item.revision:
+                _insert_revision(db, batch, item, source, note, now)
+        check_pointers(db)
 
     def committed(self, batch: Batch) -> bool:
         with transaction(self.db) as db:

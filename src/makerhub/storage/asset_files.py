@@ -61,11 +61,17 @@ class Intake:
             if self.receipts.output_folder(folder):
                 self.rejected.append((str(path), "Previous export folder"))
                 return
+            empty = True
             with os.scandir(folder) as entries:
                 for entry in entries:
+                    empty = False
                     self._visit(folder / entry.name, group)
+            if empty:
+                self.rejected.append((str(folder), "Empty folder"))
 
     def review(self, paths: Sequence[Path]) -> Review:
+        if len(paths) > MAX_COUNT:
+            raise CatalogError("Choose up to 10,000 files or folders. Split this import into smaller batches.")
         for path in paths:
             self._visit(path, "")
         result: list[Source] = []

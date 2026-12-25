@@ -8,7 +8,7 @@ from typing import Any
 from PySide6.QtCore import QEventLoop, QObject, QRunnable, Qt, QThreadPool, Signal, Slot
 from PySide6.QtWidgets import QDialog, QProgressBar, QVBoxLayout, QWidget
 
-from makerhub.domain.assets import Update
+from makerhub.domain.assets import Cancelled, Update
 from makerhub.domain.catalog import CatalogError
 from makerhub.domain.models import LibraryError
 from makerhub.services.gallery import Progress
@@ -24,6 +24,8 @@ class _Task(QRunnable):
     def run(self) -> None:
         try:
             value = self.operation()
+        except Cancelled as exc:
+            self.owner.finished.emit(self.token, exc, str(exc))
         except (CatalogError, LibraryError) as exc:
             self.owner.finished.emit(self.token, None, str(exc))
         except Exception:
@@ -97,6 +99,7 @@ class Jobs(QObject):
         self.pool = pool
         self.events = events
         self._counter = 0
+        self._previews: set[Event] = set()
         self._callbacks: dict[int, Callable[[Any, str], None]] = {}
         self.finished.connect(self._receive, Qt.ConnectionType.QueuedConnection)
 
@@ -104,10 +107,37 @@ class Jobs(QObject):
     def _receive(self, token: int, result: Any, error: str) -> None:
         self._callbacks.pop(token)(result, error)
 
+    def interrupt_previews(self) -> None:
+        for stop in self._previews:
+            stop.set()
+
+    def thumbnail(self, op: Callable[[Update], bytes | None], current: Callable[[], bool],
+                  callback: Callable[[bytes | None, str], None]) -> None:
+        """Yield to commands. Retry only if the page or detail request still exists."""
+        stop = Event()
+        self._previews.add(stop)
+
+        def complete(image: bytes | None, error: str) -> None:
+            self._previews.discard(stop)
+            if current():
+                if stop.is_set():
+                    self.thumbnail(op, current, callback)
+                else:
+                    callback(image, error)
+
+        def read() -> bytes | None:
+            return None if stop.is_set() else op(lambda *_: not stop.is_set())
+
+        self._enqueue(read, complete, -1)
+
     def submit(self, op: Callable[[], object], callback: Callable[[Any, str], None]) -> None:
+        self.interrupt_previews()
+        self._enqueue(op, callback, 0)
+
+    def _enqueue(self, op: Callable[[], object], callback: Callable[[Any, str], None], priority: int) -> None:
         self._counter += 1
         self._callbacks[self._counter] = callback
-        self.pool.start(_Task(self, self._counter, op))
+        self.pool.start(_Task(self, self._counter, op), priority)
 
     def call[T](self, parent: QWidget, op: Callable[[], T], *, modal: bool = False) -> T:
         """Wait for a dialog command while dispatching worker completions and paint events."""
@@ -124,6 +154,8 @@ class Jobs(QObject):
         else:
             loop.exec(QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
         result, error = outcome
+        if isinstance(result, Cancelled):
+            raise result
         if error:
             raise CatalogError(error)
         return result

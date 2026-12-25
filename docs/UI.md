@@ -67,7 +67,7 @@ The detail dialog has an overview, favorite toggle, metadata editor, duplicate a
 [‹ Library]     Jig clamp     MH-000041     Active
  Overview   Files   Images
 
- [Add files…]  [Add folder…]                          [Check files]
+ [Add files…]  [Add folder…]             [Preview…]   [Check files]
  Name               Role                Storage       Version  State
  clamp.stl          Source              Managed       r3       Ready
  clamp.gcode        Production-ready    Managed       r2       Ready
@@ -77,7 +77,7 @@ The detail dialog has an overview, favorite toggle, metadata editor, duplicate a
  1 selected                  [Copy selected…] [Copy production set…]
 ```
 
-The Library shortcut **Import files…** first asks for the target product. In Files, review a one-time folder selection or individual files, check sizes and duplicate warnings, then choose a storage mode and role. A managed file offers **Revisions…** with **Add revision…** and **Make current**. A link offers **Relink…** and **Snapshot…**. **File details…** changes the role and archive status. Archiving retains history and excludes the file from copies.
+The Library shortcut **Attach files…** first asks for the target product. In Files, review a one-time folder selection or individual files, check sizes and duplicate warnings, then choose a storage mode and role. A managed file offers **Revisions…** with **Add revision…** and **Make current**. A link offers **Relink…** and **Snapshot…**. **File details…** changes the role and archive status. Archiving retains history and excludes the file from copies.
 
 The first visit checks the active files. **Check files** refreshes states after an external change. A different hash requires confirmation before relinking. **Open copy** is available for supported files in the Ready state. **Reveal in Explorer** selects the original.
 
@@ -136,8 +136,25 @@ Your current library will remain in place.
 
 The [walkthrough](../README.md#review-the-mvp) uses the current labels. Select folders before the final preview. The review shows both ends of long paths and exposes full paths as tooltips. Show last-success only from a verified local receipt. Block switching if the target is unsafe, a check failed or safety backup cannot complete. Where there is no active library, remove the safety step and label the action **Open restored library**. Display the active path and recovery option after switching. Automatic schedule and retention appear in Phase 9.
 
+## Phase 5 · File preview
+
+Product cards, table icons and Overview share one selection order. A chosen photo wins, followed by the first remaining photo, an embedded 3MF thumbnail, a generated STL or OBJ view, a static SVG and finally a placeholder. Automatic images do not enter the Images tab or change its count.
+
+In **Files**, select one active row and choose **Preview…**, double-click or press Enter. Loading is cancellable. A read-only viewer shows the filename, format and triangle count for geometry. Drag or use arrows to rotate. Right-drag, middle-drag or Shift + arrows pan. Scroll or use + / − to zoom. **Fit** (F) preserves orientation while centering the whole model. **Reset** (R) restores the initial view. Close with Escape or **Close**.
+
+The saved 3MF image is static. A graphics failure shows a static mesh image. Hide interactive controls in either case. Unsupported files or failed reads show **No preview** with an explanation and no launch or extraction.
+
+## Bulk import wizard
+
+Open **Library → Import…** with Ctrl+I or a local file drop. Keep the existing product’s Files tab available for direct additions. Use accessible controls in both themes and allow keyboard navigation throughout.
+
+1. **Select** a [grouping mode](REQUIREMENTS.md#bulk-import) and choose or drop local files or folders. Show the selected path count and the grouping rule. Report exact product counts after the guarded scan.
+2. **Review** thumbnails, original relative paths, editable product names, file counts, technologies, roles and warnings. Let users edit, merge proposed groups, or remove proposals from the plan. Show folders on each row so identical names across kerf folders stay distinguishable. Use F2 for names and Ctrl or Shift for multiple rows. **Next match** visits identical content. An explicit choice for duplicate names keeps separate IDs. Preview the selected file on demand.
+3. **Apply common properties** to selected proposals. Preserve individual edits unless explicitly replaced. Only checked fields apply. **Apply to selection** saves changes to the draft plan, as does leaving this step. Returning to an unchanged selection reuses the plan. Changing inputs, grouping or cleanup starts a new scan.
+4. **Confirm and import** after showing the final mapping, duplicate actions, skipped items, byte totals and available space. Show progress and Cancel. Report created product IDs, updated targets, skipped files, failures and remaining work. Offer **Review unfinished** for incomplete groups while the wizard stays open. After a restart, reopen and scan again. See the [walkthrough](../README.md#review-bulk-import).
+
 ## Accessibility and growth
 
 - Use standard Qt controls and accessible names for icons, state changes and card actions. Offer keyboard alternatives to drag, reorder and context menus. Tab order follows the reading order. Ctrl+F focuses search, Ctrl+N creates a product when available, Enter opens selection and Escape dismisses a transient panel safely. Return focus to the initiating control.
 - Use System, Light and Dark palettes with shared spacing, semantic colors and visible focus. Use text plus icons for missing files, stock warnings and validation. Target at least 4.5:1 body-text contrast. Test Windows high contrast, keyboard-only operation, Narrator and 100%, 150% and 200% scaling. At narrow widths collapse navigation to a labeled menu, wrap the toolbar and reflow cards. Allow horizontal scrolling in the table.
-- Phase 5 adds a bounded viewer with fit, reset, rotate, pan and zoom, plus keyboard equivalents and a fallback. Phase 6 adds Production, Materials and Machines. Show consumption and resulting balances before completion. Phase 7 adds Sales, return limits, ID lookup and actual-size label preview. Phase 8 adds Dashboard and Reports with date filters, units, currency and export. Keep the Library context available throughout.
+- Phase 6 adds Production, Materials and Machines. Show consumption and resulting balances before completion. Phase 7 adds Sales, return limits, ID lookup and actual-size label preview. Phase 8 adds Dashboard and Reports with date filters, units, currency and export. Keep the Library context available throughout.

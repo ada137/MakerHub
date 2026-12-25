@@ -17,6 +17,8 @@ FORMATS = {
     ".stl": "STL", ".obj": "OBJ", ".3mf": "3MF", ".step": "STEP", ".stp": "STEP",
     ".svg": "SVG", ".dxf": "DXF", ".gcode": "G-code", ".gco": "G-code", ".nc": "NC",
     ".pdf": "PDF", ".zip": "ZIP", ".txt": "Text", ".jpg": "JPEG", ".jpeg": "JPEG",
+    ".chitubox": "CHITUBOX", ".ctb": "CTB", ".lbrn2": "LightBurn",
+    ".ai": "Illustrator", ".cdr": "CorelDRAW",
     ".png": "PNG", ".webp": "WebP", ".tif": "TIFF", ".tiff": "TIFF", ".gif": "GIF", ".bmp": "BMP",
 }
 OPEN_TYPES = frozenset({".txt", ".pdf", ".jpg", ".jpeg", ".png", ".webp"})

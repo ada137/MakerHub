@@ -1,7 +1,8 @@
 from dataclasses import replace
+from pathlib import Path
 
 from PySide6.QtCore import QItemSelectionModel, QModelIndex, QSize, Qt, QTimer
-from PySide6.QtGui import QKeySequence, QShortcut
+from PySide6.QtGui import QDragEnterEvent, QDropEvent, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QAbstractItemView, QButtonGroup, QDialog, QHBoxLayout, QHeaderView, QLineEdit,
     QMenu, QStackedWidget, QTableView, QVBoxLayout, QWidget,
@@ -11,6 +12,8 @@ from makerhub.domain.catalog import SORTS, CatalogError, Cursor, Page, Product, 
 from makerhub.services.catalog import Catalog
 from makerhub.ui.detail import Detail
 from makerhub.ui.file_dialogs import TargetProduct
+from makerhub.ui.import_setup import accept_copy
+from makerhub.ui.import_wizard import BulkImport
 from makerhub.ui.jobs import Jobs
 from makerhub.ui.product_form import FilterDialog, ProductForm
 from makerhub.ui.product_views import Grid, ProductsModel
@@ -21,6 +24,7 @@ class Browser(QWidget):
     def __init__(self, jobs: Jobs) -> None:
         super().__init__()
         self.jobs = jobs
+        self.setAcceptDrops(True)
         self.catalog: Catalog | None = None
         self.query = Query()
         self.view = View()
@@ -40,7 +44,7 @@ class Browser(QWidget):
         self._header(layout)
         self._views(layout)
         self._foot(layout)
-        for key, fn in (("Ctrl+N", self.create), ("Ctrl+F", self._find), ("Escape", self.clear)):
+        for key, fn in (("Ctrl+I", self._bulk), ("Ctrl+N", self.create), ("Ctrl+F", self._find), ("Escape", self.clear)):
             shortcut = QShortcut(QKeySequence(key), self)
             shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
             shortcut.activated.connect(fn)
@@ -53,7 +57,11 @@ class Browser(QWidget):
         self.library_name = ElidedLabel("muted")
         heading.addWidget(self.library_name)
         top.addLayout(heading, 1)
-        self.import_files = button("Import files…")
+        self.bulk_import = button("Import…")
+        self.bulk_import.setToolTip("Import products and files (Ctrl+I)")
+        self.bulk_import.clicked.connect(lambda: self._bulk())
+        top.addWidget(self.bulk_import)
+        self.import_files = button("Attach files…")
         self.import_files.clicked.connect(self._import_files)
         top.addWidget(self.import_files)
         self.new = button("+  New product", "primary")
@@ -186,6 +194,7 @@ class Browser(QWidget):
         self.clear()
 
     def detach(self) -> None:
+        self.jobs.interrupt_previews()
         self.generation += 1
         self.loading = False
         self.delay.stop()
@@ -381,21 +390,22 @@ class Browser(QWidget):
     def _thumbnails(self, generation: int, index: int) -> None:
         if generation != self.generation or self.catalog is None:
             return
-        while index < len(self.model.rows) and self.model.rows[index].cover is None:
+        while index < len(self.model.rows):
+            product = self.model.rows[index]
+            if product.cover or product.has_files:
+                break
             index += 1
-        if index == len(self.model.rows):
+        else:
             return
-        gallery = self.catalog.gallery
-        photo = self.model.rows[index].cover
-        assert photo is not None
+        catalog = self.catalog
 
         def done(data: bytes | None, error: str) -> None:
-            if generation == self.generation:
-                if data:
-                    self.model.set_photo(index, data)
-                self._thumbnails(generation, index + 1)
+            if data:
+                self.model.set_photo(index, data)
+            self._thumbnails(generation, index + 1)
 
-        self.jobs.submit(lambda: gallery.preview(photo), done)
+        self.jobs.thumbnail(lambda update: catalog.cover(product, update),
+                            lambda: generation == self.generation, done)
 
     def create(self) -> None:
         if not self.catalog:
@@ -415,6 +425,29 @@ class Browser(QWidget):
                 self._details(self.model.rows[index.row()])
             except CatalogError as exc:
                 self._error(str(exc))
+
+    def dragEnterEvent(self, event: QDragEnterEvent) -> None:
+        if self.catalog:
+            accept_copy(event)
+
+    def dropEvent(self, event: QDropEvent) -> None:
+        if self.catalog and (paths := accept_copy(event)):
+            catalog = self.catalog
+            QTimer.singleShot(0, self, lambda: self._bulk(paths) if self.catalog is catalog else None)
+
+    def _bulk(self, paths: tuple[Path, ...] = ()) -> None:
+        if not self.catalog:
+            return
+        index = self.grid.currentIndex()
+        selected = self.model.rows[index.row()] if index.isValid() else None
+        if selected and selected.archived_at is not None:
+            selected = None
+        wizard = BulkImport(self, self.catalog, self.jobs, selected, paths)
+        wizard.exec()
+        if wizard.saved and wizard.catalog is self.catalog:
+            self.reload()
+        wizard.deleteLater()
+        self.bulk_import.setFocus()
 
     def _import_files(self) -> None:
         if not self.catalog:
@@ -438,7 +471,9 @@ class Browser(QWidget):
             dialog.tabs.setCurrentWidget(dialog.files)
             QTimer.singleShot(0, dialog, dialog.files.add.click)
         dialog.exec()
-        if created or dialog.changed:
+        # Recheck external cover candidates even if no catalog fields were edited.
+        linked = not dialog.product.cover and any(a.path and not a.archived for a in dialog.files.rows)
+        if created or dialog.changed or linked:
             if created:
                 self.search.clear()
                 self.delay.stop()

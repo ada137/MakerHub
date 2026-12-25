@@ -111,6 +111,7 @@ class Product:
     cost: int | None = None
     currency: str = "CZK"
     digits: int = 2
+    has_files: bool = False
 
     @property
     def low_stock(self) -> bool:
