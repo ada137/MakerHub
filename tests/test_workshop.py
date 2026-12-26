@@ -151,7 +151,7 @@ def test_currency_zero_and_lock(catalog: Catalog) -> None:
 
 def test_upgrade_files_and_reopen(tmp_path: Path, store: LibraryStore) -> None:
     scripts = tmp_path / "old"
-    shutil.copytree(MIGRATIONS, scripts, ignore=shutil.ignore_patterns("__pycache__", "0004*", "0005*"))
+    shutil.copytree(MIGRATIONS, scripts, ignore=shutil.ignore_patterns("__pycache__", "0004*", "0005*", "0006*"))
     session = LibraryStore(store.folders, Schema(scripts)).acquire(tmp_path, name="Products")
     try:
         old = session.library

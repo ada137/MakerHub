@@ -8,13 +8,18 @@ from makerhub.domain.assets import Update
 from makerhub.services.attachments import Attachments
 from makerhub.services.gallery import Gallery
 from makerhub.services.imports import Imports
+from makerhub.domain.labels import Preset, identifier
 from makerhub.services.production import Production
+from makerhub.services.sales import Sales
 from makerhub.services.workshop import Workshop
 
 
 class ProductData(Protocol):
     def choices(self) -> Choices: ...
     def get(self, pid: str) -> Product: ...
+    def lookup(self, code: str | int) -> Product: ...
+    def label_presets(self) -> tuple[Preset, ...]: ...
+    def save_label_preset(self, preset: Preset) -> None: ...
     def save(self, data: Metadata, pid: str | None) -> Product: ...
     def archive(self, pid: str, archived: bool) -> Product: ...
     def page(self, query: Query, view: View, after: Cursor | None) -> Page: ...
@@ -24,7 +29,8 @@ class ProductData(Protocol):
 
 class Catalog:
     def __init__(self, data: ProductData, gallery: Gallery, files: Attachments, workshop: Workshop,
-                 imports: Imports, production: Production) -> None:
+                 imports: Imports, production: Production, sales: Sales) -> None:
+        self.sales = sales
         self.production = production
         self.imports = imports
         self._data = data
@@ -37,6 +43,7 @@ class Catalog:
         self._closed = True
         self.imports.closed = True
         self.production.close()
+        self.sales.close()
         self._gallery.close()
         self.files.close()
         self.workshop.close()
@@ -89,3 +96,13 @@ class Catalog:
 
     def get(self, pid: str) -> Product:
         return self.data.get(pid)
+
+    def lookup(self, text: str) -> Product:
+        return self.data.lookup(identifier(text))
+
+    def label_presets(self) -> tuple[Preset, ...]:
+        return self.data.label_presets()
+
+    def save_label_preset(self, preset: Preset) -> None:
+        preset.validate()
+        self.data.save_label_preset(preset)

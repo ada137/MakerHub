@@ -1,6 +1,6 @@
 # Relational design for review
 
-The [base migration](../src/makerhub/storage/migrations/versions/0001_library.py) implements the two Phase 1 tables through Alembic. The [catalog migration](../src/makerhub/storage/migrations/versions/0002_catalog.py) implements the Phase 2 tables, indexes and identity triggers. The [file migration](../src/makerhub/storage/migrations/versions/0003_files.py) adds the three Phase 3 tables and their guards. The [MVP migration](../src/makerhub/storage/migrations/versions/0004_mvp.py) adds stock, costing and two sort choices. The [production migration](../src/makerhub/storage/migrations/versions/0005_production.py) adds material stock, machine profiles, recipes, job postings and volume units. Later phases remain proposals. Create only the tables for the approved phase. [Decisions D2 and D5–D11](DECISIONS.md) govern the model. The [examples](REQUIREMENTS.md) are transaction-level acceptance cases.
+The [base migration](../src/makerhub/storage/migrations/versions/0001_library.py) implements the two Phase 1 tables through Alembic. The [catalog migration](../src/makerhub/storage/migrations/versions/0002_catalog.py) implements the Phase 2 tables, indexes and identity triggers. The [file migration](../src/makerhub/storage/migrations/versions/0003_files.py) adds the three Phase 3 tables and their guards. The [MVP migration](../src/makerhub/storage/migrations/versions/0004_mvp.py) adds stock, costing and two sort choices. The [production migration](../src/makerhub/storage/migrations/versions/0005_production.py) adds material stock, machine profiles, recipes, job postings and volume units. The [sales migration](../src/makerhub/storage/migrations/versions/0006_sales.py) adds sales, returns and label presets. Later phases remain proposals. Create only the tables for the approved phase. [Decisions D2 and D5–D11](DECISIONS.md) govern the model. The [examples](REQUIREMENTS.md) are transaction-level acceptance cases.
 
 ## Reading the field lists
 
@@ -80,7 +80,7 @@ Phases 5 and 5.5 stay on `0004_mvp`. A bulk import reuses the asset and optional
 
 ## Phase 6 · Materials, machines and production
 
-The current head is `0005_production`. It extends posting kinds with `material` and `job` and the unit table with volume (mL = 1, L = 1000). The earlier dimensions and factors are unchanged. Store signed movements in millionths of g, mm², mL or pieces. Require exact conversion, whole pieces and matching dimensions. Check each affected location and total across locations. Keep the Default location, every location in use as a default and every planned job destination active.
+The Phase 6 revision is `0005_production`. It extends posting kinds with `material` and `job` and the unit table with volume (mL = 1, L = 1000). The earlier dimensions and factors are unchanged. Store signed movements in millionths of g, mm², mL or pieces. Require exact conversion, whole pieces and matching dimensions. Check each affected location and total across locations. Keep the Default location, every location in use as a default and every planned job destination active.
 
 | Relation | Fields beyond implicit ID | Constraints and access paths |
 |---|---|---|
@@ -101,15 +101,17 @@ The planned fields remain fixed. Update/delete guards protect posted history, sa
 
 ## Phase 7 · Sales, returns and labels
 
-Extend posting kinds with `sale` and `sale_return`. Keep prices and costs in the currency of the original transaction. Use posting business_day, reference and note for the sale or return.
+The current head is `0006_sales`. It extends posting kinds with `sale` and `sale_return`. Keep prices and costs in the currency of the original transaction. Use posting business_day, reference and note for the sale or return.
 
 | Relation | Fields beyond implicit ID | Constraints and access paths |
 |---|---|---|
 | `sale` | `posting_id → posting, currency T` | UNIQUE posting_id. Require a sale posting and at least one line. |
-| `sale_line` | `sale_id → sale, line_no P, product_id → product, location_id → location, quantity P, unit_price Money, discount Money, cost_source {manual,estimate,unknown}, unit_cost Money?, movement_id → stock_movement` | UNIQUE (sale_id, line_no), UNIQUE movement_id. Cost is null exactly for unknown. Discount cannot exceed quantity times price. Index (product_id, sale_id). |
+| `sale_line` | `sale_id → sale, line_no P, product_id → product, location_id → location, product_name N, quantity P, unit_price Money, discount Money, cost_source {manual,estimate,unknown}, unit_cost Money?, movement_id → stock_movement` | UNIQUE (sale_id, line_no), UNIQUE movement_id. Cost is null exactly for unknown. Discount cannot exceed quantity times price. Index (product_id, sale_id). |
 | `sale_return` | `sale_id → sale, posting_id → posting` | UNIQUE posting_id. Require a sale_return posting and at least one line. |
 | `sale_return_line` | `return_id → sale_return, sale_line_id → sale_line, quantity P, refund Money, movement_id → stock_movement` | PK (return_id, sale_line_id), UNIQUE movement_id. Validate original sale and cumulative quantity. |
-| `label_preset` | `name N, name_key K, width_um P, height_um P, show_price B` | UNIQUE name_key. Dimensions in micrometers. Validate printable area during preview. |
+| `label_preset` | `name N, name_key K, width_um P, height_um P, show_price B` | UNIQUE name_key. Dimensions in integer micrometers, width 25000–150000 and height 20000–150000. Check layout fit before enabling output. |
+
+Sale and return IDs each equal their posting ID. A retry must match all input fields including the ordered lines. The original sale line captures the product name for later display. The permanent product number stays on the product. A return links the original line and records its own positive stock movement, date and refund. Updates and deletes are blocked on all four transaction tables. A label preset belongs to the library and contains no product ID, external path or saved monetary value.
 
 Every line references the matching stock posting, product, location, sign and quantity. Validate bounds before multiplying. Deduct all lines together, snapshot the effective cost and lock the sale. Return stock only through a linked return. A full sale reversal returns every remaining unit using the same workflow. Refuse a return of more than the remaining quantity even across distinct operations. Calculate refunds from the original net line and cumulative quantities using the [rounding examples](REQUIREMENTS.md). Reverse cost at original unit cost. Prevent double reversal through a generic stock correction. Keep immutable accounting facts, including historical nulls. QR payload is `makerhub:v1:product:<uuid32>`, with no path or action.
 

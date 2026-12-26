@@ -6,9 +6,11 @@ from uuid import UUID
 
 from makerhub.domain.models import Library, Theme
 
-VERSION = "0.6.0"
-PREVIOUS = "0004_mvp"
-HEAD = "0005_production"
+VERSION = "0.7.0"
+MVP = "0004_mvp"
+PRODUCTION = "0005_production"
+HEAD = "0006_sales"
+SUPPORTED = (MVP, PRODUCTION, HEAD)
 MANIFEST_LIMIT = 64 * 1024**2
 ENTRY_LIMIT = 250_000
 PAYLOAD_LIMIT = 1024**4
@@ -53,7 +55,7 @@ class Package:
     @property
     def restore_space(self) -> int:
         """Reserve room for migration working tables and journal on the target volume."""
-        return self.required + (3 * self.database.size if self.revision == PREVIOUS else 0)
+        return self.required + (3 * self.database.size if self.revision != HEAD else 0)
 
 
 @dataclass(frozen=True)

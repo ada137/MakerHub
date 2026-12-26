@@ -12,6 +12,7 @@ from makerhub.ui.gallery import GalleryPanel, Picture
 from makerhub.ui.jobs import Jobs
 from makerhub.ui.stock import StockPanel
 from makerhub.ui.production import ProductionPanel
+from makerhub.ui.sales import SalesPanel
 from makerhub.ui.costs import CostsPanel
 from makerhub.ui.product_form import ProductForm
 from makerhub.ui.widgets import ElidedLabel, button, label
@@ -91,6 +92,9 @@ class Detail(QDialog):
         self.production = ProductionPanel(jobs, catalog)
         self.production.changed.connect(self._content_changed)
         self.tabs.addTab(self.production, "Production")
+        self.sales = SalesPanel(jobs, catalog)
+        self.sales.changed.connect(self._content_changed)
+        self.tabs.addTab(self.sales, "Sales")
         self.tabs.currentChanged.connect(self._tab_changed)
         self.error = label("", "notice", wrap=True)
         layout.addWidget(self.error)
@@ -102,6 +106,10 @@ class Detail(QDialog):
         self.duplicate.clicked.connect(self._duplicate)
         actions.addWidget(self.archive)
         actions.addWidget(self.duplicate)
+        self.label_button = button("Label…")
+        self.label_button.setAccessibleName("Preview, save or print product label")
+        self.label_button.clicked.connect(self._label)
+        actions.addWidget(self.label_button)
         actions.addStretch()
         close = button("Close")
         close.clicked.connect(self.accept)
@@ -123,7 +131,7 @@ class Detail(QDialog):
         self.jobs.interrupt_previews()
         if self.tabs.widget(index) == self.files:
             self.files.activate()
-        elif self.tabs.widget(index) in (self.stock, self.costs, self.production):
+        elif self.tabs.widget(index) in (self.stock, self.costs, self.production, self.sales):
             panel = self.tabs.widget(index)
             try:
                 panel.display(self.product)
@@ -151,7 +159,7 @@ class Detail(QDialog):
             self.gallery.display(product)
         else:
             self.files.product = product
-        if self.tabs.currentWidget() in (self.stock, self.costs, self.production):
+        if self.tabs.currentWidget() in (self.stock, self.costs, self.production, self.sales):
             self._tab_changed(self.tabs.currentIndex())
         self.tabs.setTabText(self.tabs.indexOf(self.files), f"Files ({len(self.files.rows)})")
         self.tabs.setTabText(self.tabs.indexOf(self.gallery), f"Images ({len(self.gallery.photos)})")
@@ -165,6 +173,18 @@ class Detail(QDialog):
         pid = self.product.id
         try:
             self._display(self.jobs.call(self, lambda: self.catalog.get(pid)))
+        except CatalogError as exc:
+            self._failed(exc)
+
+    def _label(self) -> None:
+        from makerhub.ui.labels import LabelDialog
+
+        pid = self.product.id
+        try:
+            costs = self.jobs.call(self, lambda: self.catalog.workshop.costs(pid))
+            dialog = LabelDialog(self, self.catalog, self.jobs, self.product, costs)
+            dialog.exec()
+            dialog.deleteLater()
         except CatalogError as exc:
             self._failed(exc)
 

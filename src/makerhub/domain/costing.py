@@ -43,7 +43,10 @@ class Currency:
             raise CatalogError("Use a three-letter currency code and 0–4 decimal places.")
 
     def display(self, value: int | None) -> str:
-        return "Unknown" if value is None else f"{number(value, self.digits)} {self.code}"
+        if value is None:
+            return "Unknown"
+        sign = "-" if value < 0 else ""
+        return f"{sign}{number(abs(value), self.digits)} {self.code}"
 
     def rounded(self, amount: Fraction) -> int:
         scaled = amount * 10**self.digits

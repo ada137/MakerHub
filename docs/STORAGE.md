@@ -72,7 +72,7 @@ Use a ZIP64 container with a unique `.mhbackup` filename. Store entries without 
 
 - `manifest.json` contains format version, backup UUID, kind (manual or safety in Phase 4), creation time UTC, app version, library UUID, layout version, Alembic revision, record counts by table, and one entry per payload with relative path, byte size and SHA-256 in lowercase hex. List excluded links by asset ID and display name. Linked absolute paths remain in the database, so warn before saving.
 - Required payloads are `makerhub.json`, the single database snapshot, `preferences.json` containing the portable theme choice, all managed image originals and every managed revision referenced by the snapshot, including archived or hidden items. Library settings are in the database. Exclude external bytes, caches, locks, logs, receipts, pending work, machine paths for destinations, automatic schedules and other backups.
-- Validate a bounded manifest, unique canonical paths, counts, sizes and hashes for all payloads. Require exact agreement between archive, manifest, marker, database identity and the inventory derived from database references. No extra files or duplicate keys. Store verification receipts separately. Phase 4 is the first package writer. Version 1 accepts layout 1 with `0004_mvp` or `0005_production`. Earlier library folders upgrade through the library chooser.
+- Validate a bounded manifest, unique canonical paths, counts, sizes and hashes for all payloads. Require exact agreement between archive, manifest, marker, database identity and the inventory derived from database references. No extra files or duplicate keys. Store verification receipts separately. Phase 4 is the first package writer. Version 1 accepts layout 1 with `0004_mvp`, `0005_production` or `0006_sales`. Earlier library folders upgrade through the library chooser.
 
 ### Create
 
@@ -117,6 +117,14 @@ Use a ZIP64 container with a unique `.mhbackup` filename. Store entries without 
 **Backups.** Keep the package format and layout unchanged. New packages include all ten production tables in record counts. Verify the SQLite schema against the bundled migrations for the declared revision in an isolated database. For current packages, also check both movement histories, nonnegative balances, corrections, per-step consumption, cost lines, planned and good output and managed revision ownership. Verify zero-yield sheets only for the corresponding jobs. Use saved rates for historical verification.
 
 **Older packages.** Inspect an original `0004_mvp` backup as that revision. Show the upgrade in the restore preview. Include three extra database sizes for temporary work and the journal in the space check, alongside any safety copy on that volume. Restore beside the original. Upgrade just the verified staging copy, then check it as `0005_production`. Compare managed files, links and old record counts including the two additional unit rows before publishing the new folder. Failure leaves the source package and library intact. [Review the upgrade example](../README.md#review-production).
+
+## Sales upgrade and recovery
+
+MakerHub 0.7.0 writes `0006_sales` in layout 1. Its guarded migration widens the posting kind check on the approved working copy with deferred foreign keys. It compares all prior posting rows before discarding the temporary copy. Existing manual Sale and Return entries remain stock movements without sales records.
+
+- Verify a package against the bundled migration matching its declared revision. For older packages, upgrade only a validated staging copy. Compare previous table counts, file references and link exclusions before publishing. Only `0004_mvp` gains two new unit rows. Both older revisions gain empty sales and preset tables.
+- Validate sales against their postings, original locations, matching movement signs and quantities, immutable costs, line sequence and currency. Replay linked returns in posting order and check each cumulative entitlement against its stored refund. Reject missing or extra movements, over-returns and generic corrections to sales. Presets must have valid dimensions and normalized unique names.
+- A saved label PDF is a user export. Generate it in memory, write to a fresh locked temporary file in the chosen safe folder, read back and compare the bytes, then publish by non-replacing rename. Exclude managed folders, existing names and linked targets. Store label presets inside the backed-up database. Include neither rendered previews nor separately exported PDFs in the package unless explicitly imported as attachments.
 
 ## Phase 9 · Automatic backup
 

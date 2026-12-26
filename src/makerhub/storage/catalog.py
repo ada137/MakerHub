@@ -9,13 +9,14 @@ from uuid import uuid4
 
 from sqlalchemy import Connection
 
-from makerhub.domain.backup import HEAD, PREVIOUS
+from makerhub.domain.backup import SUPPORTED
 from makerhub.domain.catalog import (
     FACETS, GROUPS, PAGE_SIZE, SORTS, STATUSES, CatalogError, Choices, Cursor,
     Metadata, Page, Photo, Product, Query, View, key,
 )
 from makerhub.storage.database import DATABASE, transaction
 from makerhub.domain.inventory import STOCK_FILTERS
+from makerhub.domain.labels import Preset
 
 # Only fixed schema identifiers are interpolated. All values use bound parameters.
 _FIELDS = ("description", "source_url", "author", "license", "notes")
@@ -45,7 +46,7 @@ _PROJECTION = """
 
 def _products(db: Connection, clause: str, values: tuple[object, ...]) -> tuple[Product, ...]:
     revision = db.exec_driver_sql("SELECT version_num FROM alembic_version").scalar()
-    source = _CURRENT if revision in (PREVIOUS, HEAD) else _LEGACY
+    source = _CURRENT if revision in SUPPORTED else _LEGACY
     rows = db.exec_driver_sql(_PROJECTION.format(source=source) + clause, values).mappings().all()
     if not rows:
         return ()
@@ -148,6 +149,28 @@ class Products:
                 f"SELECT name FROM {table} WHERE archived_at IS NULL ORDER BY name_key"
             ).scalars())) for table in ("category", *GROUPS))
             return (*rows, ("status", STATUSES), ("stock", STOCK_FILTERS))
+
+    def label_presets(self) -> tuple[Preset, ...]:
+        with transaction(self.db) as db:
+            return tuple(Preset(name, width, height, bool(price)) for name, width, height, price in
+                         db.exec_driver_sql("SELECT name,width_um,height_um,show_price FROM label_preset ORDER BY name_key"))
+
+    def save_label_preset(self, preset: Preset) -> None:
+        with transaction(self.db, write=True) as db:
+            name_key = key(preset.name)
+            if db.exec_driver_sql("SELECT 1 FROM label_preset WHERE name_key=?", (name_key,)).first():
+                raise CatalogError("This preset already exists. Choose a different name.")
+            db.exec_driver_sql("INSERT INTO label_preset VALUES (?,?,?,?,?,?)", (
+                uuid4().hex, preset.name, name_key, preset.width_um, preset.height_um, int(preset.show_price),
+            ))
+
+    def lookup(self, code: str | int) -> Product:
+        column = "number" if isinstance(code, int) else "id"
+        with transaction(self.db) as db:
+            matches = _products(db, f"WHERE p.{column}=?", (code,))
+            if not matches:
+                raise CatalogError("No matching product in the open library. Check the code or library.")
+            return matches[0]
 
     def get(self, pid: str) -> Product:
         with transaction(self.db) as db:

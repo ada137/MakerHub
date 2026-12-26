@@ -1,6 +1,6 @@
 # MakerHub
 
-MakerHub 0.6.0 is an offline Windows desktop app for managing a manufacturing library. **Phase 6 is ready for review.** Start with [a resin production job](#review-production). Earlier walkthroughs cover [bulk import](#review-bulk-import), [file previews](#review-file-previews), [the MVP](#review-the-mvp), [file management](#review-file-management) and [the catalog](#review-the-catalog).
+MakerHub 0.7.0 is an offline Windows desktop app for managing a manufacturing library. **Phase 7 is ready for review.** Start with [sales, returns and labels](#review-sales-and-labels). Earlier walkthroughs cover [production](#review-production), [bulk import](#review-bulk-import), [file previews](#review-file-previews), [the MVP](#review-the-mvp), [file management](#review-file-management) and [the catalog](#review-the-catalog).
 
 ## Run the prepared workspace
 
@@ -20,6 +20,26 @@ $profileFolder = [System.IO.Directory]::CreateTempSubdirectory("makerhub-review-
 ```
 
 Reuse the same profile to check restart behavior. A profile holds preferences separately from the library. Keep test libraries in a different temporary folder. If an open fails, preserve the folder and choose another. Never delete a lock file to force access. A closed library can retain its lock file.
+
+## Review sales and labels
+
+Use a **new test library** with default CZK and two decimal places. For an existing library, [keep a verified backup before upgrading](#review-production). Through Phase 6, opening an older folder asks for approval to upgrade it to `0006_sales`. You can also restore a backup from Phases 4–6 to a separate folder. Only the restored copy is upgraded.
+
+### Test a label
+
+1. Create a product such as **Coaster set**. In the product's **Stock** tab record an opening of **5** at Default. In **Costs → Edit costs…**, set manual unit cost **26** and sale price **100**.
+2. Open **Label…** in the product window. Start with **60 × 35 mm**. Tick **Include price** if you want it printed. Change the dimensions or try **Actual size on screen**. Choose **Save preset…** to reuse these dimensions and price setting in this library. A preset uses each product’s own price. The preview comes from the PDF itself. A long name may need more room.
+3. Choose **Save PDF…** and a new filename outside any library. No existing file is replaced. Each page contains one label. Print at **100%** without page fitting. For **Print…**, check the selected printer and paper first. Screen calibration and printer margins vary. Test a single label before printing more.
+4. Scan the QR into **Library** search and press Enter. Alternatively, in **Sales → Open product…**, use the scanned text, the UUID shown in Overview or the full `MH-000001` style number. A keyboard-style scanner works. Without a scanner, prefix the product's UUID without hyphens with `makerhub:v1:product:`. Use lowercase hexadecimal digits. Rename the product and try the same code again. It still finds that product. MH numbers are local to the open library.
+
+### Test sales and returns
+
+1. Choose **Sales → New sale** or use a product's **Sales** tab. Select the product or scan its label into the sale. Enter quantity **3**, unit price **100** and a **1 CZK** discount for the entire line. Set the date and optional reference or note.
+2. Choose **Review sale**. Expect 5 → 2 pieces, 299 CZK revenue, 78 CZK cost and 221 CZK estimated gross margin. Cancel to check the basket without saving. Review again and choose **Record sale**. Change the product cost, then use **View sale…** to check the saved cost.
+3. Use **Return items…** for one piece. Expect a **99.67 CZK** refund and three pieces on hand. Return the next two individually for **99.66** and **99.67 CZK**. Alternatively, **Reverse sale…** returns all remaining pieces in one step. With everything returned, the balance is five and no further return is allowed.
+4. Try a basket with a second product. Insufficient stock on either line blocks the whole sale. Leave the second product's cost blank to check the warning and unknown estimated margin. Enter a price on the line if the product has no saved sale price.
+
+**Stock-only entries** marked Sale or Return in the Stock tab affect quantities only. Use Sales for revenue, margins and linked refunds. The amounts are local records. MakerHub does not invoice, handle payments, calculate VAT or send money.
 
 ## Review production
 
@@ -101,7 +121,7 @@ Expect **114.50 CZK per batch** and **28.63 CZK per unit**. Choose **Unit prices
 4. Check the active path in **Library details**. Restart, open the product and compare the cover, current versions, stock, history, estimate, manual cost and sale price. **Switch library** lets you reopen the original. The two copies have the same library ID and independent contents.
 5. If the original cannot open, choose **Settings → Restore…** from the chooser and use **Open restored library**. An interrupted switch returns to the chooser. Keep both folders and verify their paths before opening either one.
 
-**Older libraries** through Phase 5.5 prompt before upgrading to `0005_production`. Cancel leaves the database unchanged. See [the upgrade instructions](#review-production) before opening an existing library.
+**Older libraries** through Phase 6 prompt before upgrading to `0006_sales`. Cancel leaves the database unchanged. See [the upgrade instructions](#review-production) before opening an existing library.
 
 ## Review file management
 
@@ -171,6 +191,7 @@ Run `.\.venv\Scripts\python.exe -m pytest -q -s tests/benchmark_backup.py` for a
 | Windows screen layouts, navigation and accessibility | [Wireframes](docs/UI.md) |
 | Phase 5.5 bulk import modes and acceptance checks | [Requirements](docs/REQUIREMENTS.md#bulk-import) · [Development prompt](prompts/05.5-bulk-import.md) |
 | Phase 6 materials, machines, jobs and reversals | [Production](docs/REQUIREMENTS.md#production) · [Development prompt](prompts/06-production.md) |
+| Phase 7 sales, returns and labels | [Workflow](docs/UI.md#sales-and-labels) · [Development prompt](prompts/07-sales-labels.md) |
 | Risks, acceptance checks and order of work | [Roadmap](docs/ROADMAP.md) |
 
 Use [the progress log](PROGRESS.md) and [agent instructions](AGENTS.md) at the start of every session. Follow one numbered prompt per approved phase, beginning with [planning](prompts/00-planning.md). After an interruption use [the resume prompt](prompts/RESUME.md). Keep libraries, backups and private data outside the repository.

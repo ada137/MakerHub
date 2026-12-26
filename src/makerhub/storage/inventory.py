@@ -14,7 +14,8 @@ from makerhub.storage.database import DATABASE, transaction
 
 _ENTRIES = """
     SELECT m.id, m.product_id, m.location_id, m.reason, m.delta, p.business_day, p.note,
-           p.reference, m.reversal_of, p.id, p.posted_at, c.id IS NOT NULL, l.name, p.kind='job'
+           p.reference, m.reversal_of, p.id, p.posted_at, c.id IS NOT NULL, l.name, p.kind='job',
+           p.kind IN ('sale','sale_return')
     FROM stock_movement m JOIN posting p ON p.id=m.posting_id
     JOIN location l ON l.id=m.location_id
     LEFT JOIN stock_movement c ON c.reversal_of=m.id
@@ -25,7 +26,7 @@ def entries(db: Connection, clause: str = "", args: tuple[str, ...] = ()) -> Ite
     query = _ENTRIES + clause + " ORDER BY p.posted_at,p.id,m.line_no"
     for row in db.exec_driver_sql(query, args):
         command = Movement(*row[1:5], date.fromisoformat(row[5]), row[6] or "", row[7] or "", *row[8:10])
-        yield Entry(row[0], command, row[10], bool(row[11]), row[12], bool(row[13]))
+        yield Entry(row[0], command, row[10], bool(row[11]), row[12], bool(row[13]), bool(row[14]))
 
 
 def touch(db: Connection, pid: str, now: int, *, correction: bool = False) -> int:
@@ -114,7 +115,7 @@ class Ledger:
         with transaction(self.db, write=True) as db:
             old = next(entries(db, " WHERE p.id=?", (move.operation,)), None)
             if old:
-                if old.production or old.movement != move:
+                if old.production or old.sale or old.movement != move:
                     raise CatalogError("This operation was already used for a different movement.")
                 return old.id
             if db.exec_driver_sql("SELECT 1 FROM posting WHERE id=?", (move.operation,)).first():
@@ -123,7 +124,8 @@ class Ledger:
             original = None
             if move.reversal_of:
                 original = next(entries(db, " WHERE m.id=?", (move.reversal_of,)), None)
-                if (not original or original.production or original.reversed or original.movement.reversal_of
+                if (not original or original.production or original.sale
+                        or original.reversed or original.movement.reversal_of
                         or original.movement.product != move.product or original.movement.location != move.location
                         or original.movement.delta != -move.delta):
                     raise CatalogError("Only a matching original movement can be reversed once.")

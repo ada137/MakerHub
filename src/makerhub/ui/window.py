@@ -17,6 +17,7 @@ from makerhub.domain.catalog import CatalogError
 from makerhub.ui.browser import Browser
 from makerhub.ui.inventory import CurrencyDialog, Inventory
 from makerhub.ui.production import ProductionPanel
+from makerhub.ui.sales import SalesPanel
 from makerhub.ui.resources import Machines, Materials
 from makerhub.ui.jobs import Jobs
 from makerhub.ui.graphics import Icon
@@ -134,7 +135,9 @@ class MainWindow(QMainWindow):
         self.materials = Materials(self.jobs)
         self.machines = Machines(self.jobs)
         self.production = ProductionPanel(self.jobs)
-        for nav, page in zip(self.work_nav, (self.materials, self.machines, self.production), strict=True):
+        self.sales = SalesPanel(self.jobs)
+        self.work_pages = (self.materials, self.machines, self.production, self.sales)
+        for nav, page in zip(self.work_nav, self.work_pages, strict=True):
             self.surface.addWidget(page)
             nav.clicked.connect(lambda checked=False, p=page: self._work(p))
             page.changed.connect(self.browser.reload)
@@ -172,7 +175,7 @@ class MainWindow(QMainWindow):
         logo.addWidget(label("MakerHub", "brand"))
         logo.addStretch()
         column.addLayout(logo)
-        column.addSpacing(30)
+        column.addSpacing(16)
         self.library_nav = nav_button("Library", "library")
         self.collections_nav = nav_button("Collections", "open")
         self.collections_nav.hide()
@@ -181,7 +184,8 @@ class MainWindow(QMainWindow):
         self.materials_nav = nav_button("Materials", "materials")
         self.machines_nav = nav_button("Machines", "machines")
         self.production_nav = nav_button("Production", "production")
-        self.work_nav = (self.materials_nav, self.machines_nav, self.production_nav)
+        self.sales_nav = nav_button("Sales", "sales")
+        self.work_nav = (self.materials_nav, self.machines_nav, self.production_nav, self.sales_nav)
         for nav in self.work_nav:
             nav.hide()
         self.settings_nav = nav_button("Settings", "settings")
@@ -302,7 +306,7 @@ class MainWindow(QMainWindow):
         self.message.setText(message)
         self.message.show()
 
-    def _work(self, page: Materials | Machines | ProductionPanel) -> None:
+    def _work(self, page: Materials | Machines | ProductionPanel | SalesPanel) -> None:
         if self.current:
             self.surface.setCurrentWidget(page)
             page.start(self.manager.catalog)
@@ -382,7 +386,7 @@ class MainWindow(QMainWindow):
             self.inventory.detach()
             for nav in self.work_nav:
                 nav.show()
-            for page in (self.materials, self.machines, self.production):
+            for page in self.work_pages:
                 page.detach()
             self.details_nav.show()
             self._set_busy(False)

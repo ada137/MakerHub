@@ -83,7 +83,8 @@ class MovementDialog(Form):
             self.preview.setText(f"{place.balance:,}  →  {balance:,} units here")
             move.validate()
             self.submit.setEnabled(True)
-            self.info.setText("This sale changes stock only. No revenue is recorded." if reason == "sale"
+            self.info.setText("Stock only. Use Sales to record revenue or a linked return."
+                              if reason in ("sale", "return")
                               else "A saved movement stays in history. Reverse it to correct a mistake.")
         except CatalogError as exc:
             self.info.setText(str(exc))
@@ -174,14 +175,16 @@ class StockPanel(QWidget):
     def _selected(self) -> None:
         row = self.table.currentRow()
         entry = self.rows[row] if 0 <= row < len(self.rows) else None
-        self.reverse.setEnabled(bool(entry and not entry.production and not entry.reversed and not entry.movement.reversal_of))
+        self.reverse.setEnabled(bool(entry and not entry.production and not entry.sale
+                                     and not entry.reversed and not entry.movement.reversal_of))
         if not entry:
             self.info.display("No movements yet. Record an opening balance or production.")
             return
         day = datetime.fromtimestamp(entry.posted / 1_000_000).strftime("%d %b %Y, %H:%M")
         m = entry.movement
         self.info.display("    ·    ".join(filter(None, (f"Posted {day}", m.reference, m.note,
-                                                         "Reverse in Production" if entry.production else ""))))
+                                                         "Reverse in Production" if entry.production else
+                                                         "Linked transaction in Sales" if entry.sale else ""))))
 
     def _fail(self, error: CatalogError) -> None:
         self.error.setText(str(error))

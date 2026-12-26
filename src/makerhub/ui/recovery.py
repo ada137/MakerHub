@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (
     QCheckBox, QDialog, QFileDialog, QFormLayout, QHBoxLayout, QLineEdit, QPlainTextEdit, QVBoxLayout, QWidget,
 )
 
-from makerhub.domain.backup import PREVIOUS, Contents, Package, RestorePlan, Summary
+from makerhub.domain.backup import HEAD, Contents, Package, RestorePlan, Summary
 from makerhub.domain.catalog import CatalogError
 from makerhub.domain.models import Preferences
 from makerhub.services.backups import Recovery
@@ -22,6 +22,8 @@ def _counts(contents: Contents) -> str:
     n = dict(contents.counts)
     fields = (("product", "product"), ("product_image", "photo"), ("asset_revision", "managed revision"),
               ("stock_movement", "stock movement"))
+    if "sale" in n:
+        fields += (("sale", "sale"), ("sale_return", "return"))
     if "production_job" in n:
         fields += (("material_movement", "material movement"), ("production_job", "job"))
     return "    ·    ".join(f"{n[k]:,} {title}" + ("" if n[k] == 1 else "s") for k, title in fields)
@@ -112,7 +114,7 @@ class RestoreReview(Form):
         self.plan = plan
         stamp = datetime.fromisoformat(package.created).astimezone().strftime("%d %b %Y, %H:%M")
         schema = ("Older schema. Only the restored copy will be upgraded."
-                  if package.revision == PREVIOUS else "Current schema")
+                  if package.revision != HEAD else "Current schema")
         self.body.addWidget(label(f"{package.kind.title()} backup    ·    {stamp}    ·    Format 1"
                                   f"    ·    {schema}\n" + _counts(package.contents), "muted", wrap=True))
         fields = QFormLayout()

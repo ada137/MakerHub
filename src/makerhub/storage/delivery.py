@@ -54,6 +54,26 @@ class Delivery:
     def desktop(self) -> Path:
         return self.shell.desktop()
 
+    def label(self, path: Path, pdf: bytes, links: frozenset[Path]) -> None:
+        parts(path.name, depth=1)
+        with self.depot.folders.transfer(path.parent) as folder:
+            _check_directory(folder)
+            target = folder / path.name
+            if target in links or key(target.name) in _names(folder):
+                raise CatalogError("This name already exists or belongs to a link. Choose a new PDF filename.")
+            with locked_file(folder / f".makerhub-{uuid4().hex}.tmp", create=True) as staged:
+                try:
+                    staged.write(pdf)
+                    staged.flush()
+                    os.fsync(staged.fileno())
+                    staged.seek(0)
+                    if staged.read() != pdf:
+                        raise CatalogError("The PDF could not be verified.")
+                    rename(staged, target)
+                except Exception:
+                    discard(staged)
+                    raise
+
     def destination(self, folder: Path, subfolder: str = "") -> Destination:
         with self.depot.folders.transfer(folder) as parent:
             _check_directory(parent)

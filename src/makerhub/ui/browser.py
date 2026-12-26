@@ -75,7 +75,7 @@ class Browser(QWidget):
         self.search.setPlaceholderText("Search products, tags or IDs")
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(lambda: self.delay.start())
-        self.search.returnPressed.connect(self._search)
+        self.search.returnPressed.connect(self._submitted)
         tools.addWidget(self.search, 1)
         self.filters = button("Filters")
         self.filters.clicked.connect(self._filters)
@@ -258,8 +258,29 @@ class Browser(QWidget):
             self._remember()
             self.reload()
 
+    def _submitted(self) -> None:
+        text = self.search.text().strip()
+        catalog = self.catalog
+        if not catalog or not text.casefold().startswith("makerhub:"):
+            self._search()
+            return
+        self.delay.stop()
+        try:
+            product = self.jobs.call(self, lambda: catalog.lookup(text))
+        except CatalogError as exc:
+            self._error(str(exc))
+            self.search.selectAll()
+            return
+        self._error("")
+        self.search.setText(self.query.search)
+        self.delay.stop()
+        self._details(product)
+
     def _search(self) -> None:
         self.delay.stop()
+        if self.search.text().strip().casefold().startswith("makerhub:"):
+            self._error("Press Enter to look up this code in the open library.")
+            return
         self.query = replace(self.query, search=self.search.text())
         self.reload()
 

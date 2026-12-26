@@ -7,7 +7,7 @@ from uuid import UUID
 from sqlalchemy import Connection
 
 from makerhub.domain.assets import MAX_BYTES, Meter, identity, managed_path
-from makerhub.domain.backup import Contents, ENTRY_LIMIT, HEAD, Member
+from makerhub.domain.backup import Contents, ENTRY_LIMIT, HEAD, MVP, Member
 from makerhub.domain.catalog import CatalogError, key
 from makerhub.domain.costing import MVP_UNITS, UNITS, estimate
 from makerhub.domain.inventory import check_balance
@@ -16,6 +16,7 @@ from makerhub.storage.costing import currency, read_batch
 from makerhub.storage.database import schema_sql, transaction, trusted_schema, validate_schema
 from makerhub.storage.inventory import entries
 from makerhub.storage.production_checks import validate_production
+from makerhub.storage.sales_checks import validate_sales
 from makerhub.storage.transfers import parts
 
 
@@ -132,9 +133,11 @@ def inspect_database(path: Path, expected: UUID, meter: Meter, revision: str = H
             files, links = _references(db)
             require(len(files) == counts["asset_revision"] + counts["product_image"])
             _ledger(db, meter)
-            _costs(db, meter, revision == HEAD)
-            if revision == HEAD:
+            _costs(db, meter, revision != MVP)
+            if revision != MVP:
                 validate_production(db, meter)
+            if revision == HEAD:
+                validate_sales(db, meter)
             return Contents(tuple(sorted(counts.items())), files, links)
         finally:
             raw.set_progress_handler(None, 0)

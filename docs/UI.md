@@ -169,8 +169,23 @@ With a library open, **Materials**, **Machines** and **Production** are sidebar 
 
 Try the [resin walkthrough](../README.md#review-production) in a disposable library.
 
+## Sales and labels
+
+**Sales** opens transaction history, newest first. **Open product…** resolves a scanned MakerHub code, UUID or full MH number in this library. A product's **Sales** tab shows the complete baskets that contain that product. Both views show the business date, return state, net sales and estimated gross margin in the library currency. Use **View sale…** for saved names, quantities, original prices, discounts, historical cost sources and linked refunds. Unknown costs are explicit.
+
+| Action | Workflow |
+|---|---|
+| New sale | Enter a date and optional reference or note. Add each line with **Choose product…** or **Add by ID…**. From a product's Sales tab the first line starts with that product. Review the location balance, quantity, unit price and fixed discount. Edit or remove lines before saving. |
+| Review sale | Inspect the entire basket, margin warnings and combined balances. Cancel to continue editing. **Record sale** commits the transaction once. |
+| Return items | Enter a quantity for each line to return. The screen shows remaining quantities and refunds before submission. The review shows stock effects and the resulting sale totals. |
+| Reverse sale | Show all remaining quantities as read-only. Confirm through the same linked return workflow. Both return actions become unavailable after a full return. |
+| Label | Choose **Label…** in product details. Set the page width and height in mm. Price is off by default and unavailable without a saved price. Save a named preset to reuse the size and price preference in this library. |
+| Preview and output | Fit the actual PDF to the window or select **Actual size on screen**. Check the paper size and driver margins before **Print…**. **Save PDF…** requires a new filename. The name must fit without clipping. Only the newly generated PDF is previewed. |
+
+Scan a label into **Library** search and press Enter to open the product. A code missing from this library gives an error. The **Sales** lookup also accepts the human number and raw UUID. See the [walkthrough](../README.md#review-sales-and-labels).
+
 ## Accessibility and growth
 
 - Use standard Qt controls and accessible names for icons, state changes and card actions. Offer keyboard alternatives to drag, reorder and context menus. Tab order follows the reading order. Ctrl+F focuses search, Ctrl+N creates a product when available, Enter opens selection and Escape dismisses a transient panel safely. Return focus to the initiating control.
 - Use System, Light and Dark palettes with shared spacing, semantic colors and visible focus. Use text plus icons for missing files, stock warnings and validation. Target at least 4.5:1 body-text contrast. Test Windows high contrast, keyboard-only operation, Narrator and 100%, 150% and 200% scaling. At narrow widths collapse navigation to a labeled menu, wrap the toolbar and reflow cards. Allow horizontal scrolling in the table.
-- Phase 7 adds Sales, return limits, ID lookup and actual-size label preview. Phase 8 adds Dashboard and Reports with date filters, units, currency and export. Keep the Library context available throughout.
+- Phase 8 adds Dashboard and Reports with date filters, units, currency and export. Keep the Library context available throughout.

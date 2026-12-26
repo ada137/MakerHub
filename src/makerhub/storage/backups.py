@@ -12,7 +12,7 @@ from typing import BinaryIO
 from uuid import uuid4
 
 from makerhub.domain.assets import Meter
-from makerhub.domain.backup import PAYLOAD_LIMIT, PREVIOUS, RESERVE, Package, Receipt, RestorePlan, Summary
+from makerhub.domain.backup import HEAD, MVP, PAYLOAD_LIMIT, RESERVE, Package, Receipt, RestorePlan, Summary
 from makerhub.domain.catalog import CatalogError, key
 from makerhub.domain.models import Library, LibraryError, Problem, Theme
 from makerhub.integrations.publication import discard, locked_file, publish_directory, rename
@@ -198,14 +198,14 @@ class Backups:
                         if verified != plan.package:
                             raise CatalogError("The selected backup changed. Review the package again.")
                         archive.verify_staged(work, verified, meter)
-                        if verified.revision == PREVIOUS:
+                        if verified.revision != HEAD:
                             # Only the verified copy is upgraded. Never write into a backup or the active library.
                             Schema().upgrade_copy(work / DATABASE)
                             updated = inspect_database(work / DATABASE, verified.library_id, meter)
                             before = verified.contents
                             require(updated.files == before.files and updated.links == before.links)
                             counts = dict(updated.counts)
-                            require(all(counts.get(table) == count + (2 if table == "unit" else 0)
+                            require(all(counts.get(table) == count + (2 if verified.revision == MVP and table == "unit" else 0)
                                         for table, count in before.counts))
                         (work / "library.lock").touch(exist_ok=False)
                         meter.tick()

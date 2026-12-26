@@ -20,6 +20,7 @@ class Records(Protocol):
 
 class Output(Protocol):
     def desktop(self) -> Path: ...
+    def label(self, path: Path, pdf: bytes, links: frozenset[Path]) -> None: ...
     def destination(self, folder: Path, subfolder: str = "") -> Destination: ...
     def preview(self, asset: Asset, dest: Destination, grouped: bool, reserved: set[str],
                 linked: Callable[[Path], bool], meter: Meter) -> CopyItem: ...
@@ -47,6 +48,15 @@ class Exports:
             return self.output.destination(self.output.desktop()).folder
         except (OSError, LibraryError, ValueError) as exc:
             raise CatalogError("Desktop is unavailable. Choose a local destination folder.") from exc
+
+    def label(self, path: Path, pdf: bytes) -> None:
+        self.active()
+        if path.suffix.casefold() != ".pdf" or not pdf.startswith(b"%PDF-"):
+            raise CatalogError("Choose a PDF filename and a valid label preview.")
+        try:
+            self.output.label(path, pdf, self.data.link_paths())
+        except (OSError, LibraryError, ValueError) as exc:
+            raise CatalogError("Could not save this label. Choose a new filename outside the library.") from exc
 
     def plan(self, product: Product, folder: Path, selected: Sequence[str] = (), *,
              production: bool = False, update: Update | None = None) -> CopyPlan:

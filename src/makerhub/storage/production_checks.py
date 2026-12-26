@@ -76,10 +76,10 @@ def validate_production(db: Connection, meter: Meter) -> None:
               OR (p.kind='job' AND NOT EXISTS (SELECT 1 FROM production_job j WHERE j.posting_id=p.id))
               OR (p.kind='material' AND (SELECT count(*) FROM material_movement m WHERE m.posting_id=p.id)<>1)""")
     reject("""SELECT 1 FROM stock_movement m JOIN posting p ON m.posting_id=p.id
-              WHERE p.kind='material' OR m.line_no<>1""")
+              WHERE p.kind='material' OR (m.line_no<>1 AND p.kind NOT IN ('sale','sale_return'))""")
     reject("""SELECT 1 FROM material_movement m JOIN posting p ON m.posting_id=p.id
               LEFT JOIN job_consumption c ON c.movement_id=m.id
-              WHERE p.kind='manual' OR (p.kind='job')<>(m.reason='job')
+              WHERE p.kind IN ('manual','sale','sale_return') OR (p.kind='job')<>(m.reason='job')
               OR (p.kind='job')<>(c.movement_id IS NOT NULL)""")
     reject("""SELECT 1 FROM recipe r LEFT JOIN recipe_step s ON s.recipe_id=r.id
               GROUP BY r.id HAVING count(s.id)=0 OR max(s.ordinal)<>count(s.id)""")

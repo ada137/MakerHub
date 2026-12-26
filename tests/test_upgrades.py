@@ -19,7 +19,7 @@ from makerhub.ui.window import MainWindow
 @pytest.fixture
 def older(tmp_path: Path, store: LibraryStore) -> Library:
     scripts = tmp_path / "foundation"
-    shutil.copytree(MIGRATIONS, scripts, ignore=shutil.ignore_patterns("__pycache__", "0002*", "0003*", "0004*", "0005*"))
+    shutil.copytree(MIGRATIONS, scripts, ignore=shutil.ignore_patterns("__pycache__", "0002*", "0003*", "0004*", "0005*", "0006*"))
     session = LibraryStore(store.folders, Schema(scripts)).acquire(tmp_path, name="Old")
     library = session.library
     session.close()
@@ -35,7 +35,7 @@ def test_confirm_and_reopen(store: LibraryStore, older: Library) -> None:
     assert exc.value.library == older
     assert (root / DATABASE).read_bytes() == before
     upgraded = store.acquire(root, approved=older)
-    assert upgraded.library.revision == "0005_production"
+    assert upgraded.library.revision == "0006_sales"
     assert upgraded.library.location == older.location
     assert upgraded.library.created_at == older.created_at
     upgraded.close()
@@ -49,7 +49,7 @@ def test_confirm_and_reopen(store: LibraryStore, older: Library) -> None:
 
 def test_upgrade_populated_catalog(tmp_path: Path, store: LibraryStore) -> None:
     scripts = tmp_path / "catalog_scripts"
-    shutil.copytree(MIGRATIONS, scripts, ignore=shutil.ignore_patterns("__pycache__", "0003*", "0004*", "0005*"))
+    shutil.copytree(MIGRATIONS, scripts, ignore=shutil.ignore_patterns("__pycache__", "0003*", "0004*", "0005*", "0006*"))
     session = LibraryStore(store.folders, Schema(scripts)).acquire(tmp_path, name="Products")
     try:
         old = session.library
@@ -68,7 +68,7 @@ def test_upgrade_populated_catalog(tmp_path: Path, store: LibraryStore) -> None:
         store.acquire(root)
     session = store.acquire(root, approved=old)
     try:
-        assert session.library.location == old.location and session.library.revision == "0005_production"
+        assert session.library.location == old.location and session.library.revision == "0006_sales"
         assert session.catalog.get(product.id) == product
         assert session.catalog.preferences() == View("table", "number")
         assert (root / cover.relative_path).read_bytes() == photo.read_bytes()
@@ -92,7 +92,7 @@ def test_cancel_then_confirm_in_window(
     ui.activate(Request(root))
     qtbot.waitUntil(lambda: not ui.busy and not ui.browser.loading)
     assert ui.current and ui.current.location == older.location
-    assert ui.current.revision == "0005_production" and ui.browser.empty.isVisible()
+    assert ui.current.revision == "0006_sales" and ui.browser.empty.isVisible()
     assert len(list((root / "recovery").glob("*/before.sqlite3"))) == 1
 
 
@@ -132,7 +132,7 @@ def test_interrupted_switch(
     assert (root / PENDING).exists()
     if after:
         session = store.acquire(root)
-        assert session.library.revision == "0005_production"
+        assert session.library.revision == "0006_sales"
         session.close()
     else:
         with pytest.raises(UpgradeRequired):

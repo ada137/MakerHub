@@ -77,9 +77,12 @@ class Entry:
     reversed: bool
     location_name: str
     production: bool = False
+    sale: bool = False
 
     def correction(self) -> Movement:
         m = self.movement
+        if self.sale:
+            raise CatalogError("Record a linked return in Sales.")
         if self.production:
             raise CatalogError("Reverse the complete job in Production.")
         if self.reversed or m.reversal_of:

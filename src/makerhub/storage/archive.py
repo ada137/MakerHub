@@ -14,7 +14,7 @@ from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
 from makerhub.domain.assets import MAX_BYTES, Meter, identity
 from makerhub.domain.backup import (
-    ENTRY_LIMIT, HEAD, PREVIOUS, MANIFEST_LIMIT, PAYLOAD_LIMIT, RESERVE, VERSION, Contents, Member, Package,
+    ENTRY_LIMIT, HEAD, SUPPORTED, MANIFEST_LIMIT, PAYLOAD_LIMIT, RESERVE, VERSION, Contents, Member, Package,
 )
 from makerhub.domain.catalog import CatalogError
 from makerhub.domain.models import Theme
@@ -180,7 +180,7 @@ def verify(handle: BinaryIO, work: Path, meter: Meter, *, restore: bool = False)
         uid = UUID(hex=identity(record["library_uuid"]))
         token = identity(record["backup_uuid"])
         kind, created, version = record["kind"], record["created_utc"], record["app_version"]
-        require(kind in ("manual", "safety") and record["revision"] in (HEAD, PREVIOUS))
+        require(kind in ("manual", "safety") and record["revision"] in SUPPORTED)
         revision = record["revision"]
         require(datetime.fromisoformat(created).tzinfo == timezone.utc)
         require(bool(re.fullmatch(r"[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}", version)))

@@ -14,7 +14,7 @@ from alembic.script import ScriptDirectory
 from sqlalchemy import Connection, create_engine, event
 from sqlalchemy.pool import NullPool
 
-from makerhub.domain.backup import HEAD
+from makerhub.domain.backup import HEAD, PRODUCTION
 from makerhub.domain.models import Library, LibraryError, Location, Problem
 from makerhub.integrations.windows import regular_file
 
@@ -89,7 +89,7 @@ def schema_sql(db: Connection) -> tuple[tuple[str, ...], ...]:
     ))
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=3)
 def trusted_schema(revision: str = HEAD) -> tuple[tuple[str, ...], ...]:
     """Build the allowlist from the installed migrations, never the incoming file."""
     engine = create_engine("sqlite+pysqlite://")
@@ -103,7 +103,7 @@ def trusted_schema(revision: str = HEAD) -> tuple[tuple[str, ...], ...]:
 
 def validate_schema(connection: Connection, revision: str) -> None:
     query = connection.exec_driver_sql
-    if revision == HEAD:
+    if revision in (PRODUCTION, HEAD):
         if schema_sql(connection) != trusted_schema(revision) or query("PRAGMA integrity_check").all() != [("ok",)]:
             raise LibraryError(Problem.DAMAGED)
         if query("PRAGMA foreign_key_check").first():

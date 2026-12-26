@@ -7,7 +7,7 @@ import pytest
 from PySide6.QtWidgets import QLabel, QWidget
 from pytestqt.qtbot import QtBot
 
-from makerhub.domain.backup import HEAD, PREVIOUS
+from makerhub.domain.backup import HEAD, MVP
 from makerhub.domain.catalog import Metadata
 from makerhub.domain.costing import Batch, Costs, Currency, Material, SCALE
 from makerhub.domain.inventory import Movement
@@ -18,9 +18,9 @@ from makerhub.storage.libraries import LibraryStore
 
 def previous(tmp_path: Path, store: LibraryStore):
     scripts = tmp_path / "old-scripts"
-    shutil.copytree(MIGRATIONS, scripts, ignore=shutil.ignore_patterns("__pycache__", "0005*"))
+    shutil.copytree(MIGRATIONS, scripts, ignore=shutil.ignore_patterns("__pycache__", "0005*", "0006*"))
     session = LibraryStore(store.folders, Schema(scripts)).acquire(tmp_path, name="Earlier")
-    assert session.library.revision == PREVIOUS
+    assert session.library.revision == MVP
     catalog = session.catalog
     product = catalog.create(Metadata("Part", materials=("PLA",)))
     source = tmp_path / "drawing.svg"
@@ -77,17 +77,17 @@ def test_previous_backup(tmp_path: Path, store: LibraryStore, monkeypatch: pytes
     session.close()
     root, uid = old.location.root, old.location.library_id
     backup = tmp_path / "earlier.mhbackup"
-    before = inspect_database(root / DATABASE, uid, Meter(), PREVIOUS)
+    before = inspect_database(root / DATABASE, uid, Meter(), MVP)
     with monkeypatch.context() as patch:
         manifest = archive._manifest
-        patch.setattr(archive, "_manifest", lambda *args: manifest(*args, revision=PREVIOUS))
+        patch.setattr(archive, "_manifest", lambda *args: manifest(*args, revision=MVP))
         patch.setattr(archive, "VERSION", "0.5.5")
         with backup.open("x+b") as output:
             archive.write(output, root, root / DATABASE, uid, before, Theme.LIGHT, "manual", Meter())
     package_bytes = backup.read_bytes()
     backups = Backups(store.folders, tmp_path / "profile")
     package = backups.preview(backup, Meter())
-    assert package.revision == PREVIOUS and len(package.contents.files) == 1
+    assert package.revision == MVP and len(package.contents.files) == 1
     assert package.restore_space == package.required + 3 * package.database.size
     plan = backups.plan(backup, package, None, tmp_path, "Restored", None)
     parent = QWidget()
