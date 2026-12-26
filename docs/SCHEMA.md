@@ -1,6 +1,6 @@
 # Relational design for review
 
-The [base migration](../src/makerhub/storage/migrations/versions/0001_library.py) implements the two Phase 1 tables through Alembic. The [catalog migration](../src/makerhub/storage/migrations/versions/0002_catalog.py) implements the Phase 2 tables, indexes and identity triggers. The [file migration](../src/makerhub/storage/migrations/versions/0003_files.py) adds the three Phase 3 tables and their guards. The [MVP migration](../src/makerhub/storage/migrations/versions/0004_mvp.py) adds stock, costing and two sort choices. Later phases remain proposals. Create only the tables for the approved phase. [Decisions D2 and D5–D11](DECISIONS.md) govern the model. The [examples](REQUIREMENTS.md) are transaction-level acceptance cases.
+The [base migration](../src/makerhub/storage/migrations/versions/0001_library.py) implements the two Phase 1 tables through Alembic. The [catalog migration](../src/makerhub/storage/migrations/versions/0002_catalog.py) implements the Phase 2 tables, indexes and identity triggers. The [file migration](../src/makerhub/storage/migrations/versions/0003_files.py) adds the three Phase 3 tables and their guards. The [MVP migration](../src/makerhub/storage/migrations/versions/0004_mvp.py) adds stock, costing and two sort choices. The [production migration](../src/makerhub/storage/migrations/versions/0005_production.py) adds material stock, machine profiles, recipes, job postings and volume units. Later phases remain proposals. Create only the tables for the approved phase. [Decisions D2 and D5–D11](DECISIONS.md) govern the model. The [examples](REQUIREMENTS.md) are transaction-level acceptance cases.
 
 ## Reading the field lists
 
@@ -51,7 +51,7 @@ Migration `0003_files` reuses `file_commit` with kind `asset`. The library can u
 
 ## Phase 4 · Inventory, estimates and backup
 
-The current head is `0004_mvp`. Upgrade copies require explicit approval. The seeded Default location always remains active. A manual movement and its posting are one operation. The UI accepts a positive quantity and uses the reason or the adjustment direction to select its sign. The ledger also accepts a compensating movement for an archived product. New stock, preference and cost edits require an active product.
+The Phase 4 revision is `0004_mvp`. Upgrade copies require explicit approval. The seeded Default location always remains active. A manual movement and its posting are one operation. The UI accepts a positive quantity and uses the reason or the adjustment direction to select its sign. The ledger also accepts a compensating movement for an archived product. New stock, preference and cost edits require an active product.
 
 | Relation | Fields beyond implicit ID | Constraints and access paths |
 |---|---|---|
@@ -80,22 +80,24 @@ Phases 5 and 5.5 stay on `0004_mvp`. A bulk import reuses the asset and optional
 
 ## Phase 6 · Materials, machines and production
 
-Add posting kinds `material` and `job`. Record quantities in the same base units as the cost lines. Require an exact conversion within the supported scale, whole pieces and matching dimensions. Preserve the unit definitions used historically. Extend dimensions only with reviewed conversions.
+The current head is `0005_production`. It extends posting kinds with `material` and `job` and the unit table with volume (mL = 1, L = 1000). The earlier dimensions and factors are unchanged. Store signed movements in millionths of g, mm², mL or pieces. Require exact conversion, whole pieces and matching dimensions. Check each affected location and total across locations. Keep the Default location, every location in use as a default and every planned job destination active.
 
 | Relation | Fields beyond implicit ID | Constraints and access paths |
 |---|---|---|
-| `material_profile` | `material_id → material, type N, unit_code → unit, supplier T?, price_rate Rate?, threshold Z?, location_id → location` | PK material_id. Threshold in millionths of base unit. Freeze dimension after use. |
+| `material_profile` | `material_id → material, type N, unit_code → unit, supplier T?, price_rate Rate?, threshold Z?, location_id → location` | PK material_id. Threshold in millionths of base unit. Fix dimension at profile creation. A change of price unit leaves historical quantities unchanged. |
 | `material_movement` | `posting_id → posting, line_no P, material_id → material_profile, location_id → location, delta I, reason {opening,receipt,use,job,adjustment,reversal}, reversal_of → material_movement?` | UNIQUE (posting_id, line_no), UNIQUE reversal_of. Same balance, opening, reversal and immutability rules as stock. Receipt positive, job and use negative. Index (material_id, location_id, posting_id). |
 | `machine` | `name N, name_key K, technology_id → technology, model T?, power_w Z?, hourly Rate?, includes_energy B, notes T?, archived_at At?` | UNIQUE name_key. Preserve nominal power even when energy is included. |
-| `recipe` | `product_id → product, name N, version P, created_at At, archived_at At?` | UNIQUE (product_id, name, version). UNIQUE (product_id, id). Freeze referenced versions. Create a new version for edits. |
-| `recipe_step` | `recipe_id → recipe, ordinal P, name N, machine_id → machine?, duration_s Z?, settings T?` | UNIQUE (recipe_id, ordinal). Settings are display text only. |
+| `recipe` | `product_id → product, name N, version P, created_at At` | UNIQUE (product_id, name, version). UNIQUE (product_id, id). Immutable on save. Create a new version for edits. |
+| `recipe_step` | `recipe_id → recipe, ordinal P, name N, machine_id → machine?, duration_s Z, settings T?` | UNIQUE (recipe_id, ordinal). Settings are display text only. |
 | `recipe_material` | `step_id → recipe_step, material_id → material_profile, quantity Qty` | PK (step_id, material_id). Quantity per planned piece. |
 | `recipe_asset_revision` | `step_id → recipe_step, revision_id → asset_revision` | PK (step_id, revision_id). Validate same product. Require an explicit managed snapshot for linked content. |
-| `production_job` | `product_id → product, recipe_id U, business_day Day, planned P, good Z?, rejected Z?, location_id → location, sheet_id U?, posting_id → posting?` | Composite FKs from (product_id, recipe_id) and (product_id, sheet_id) to matching recipe and cost sheet. UNIQUE posting_id and sheet_id. Index (business_day, product_id). |
-| `job_step` | `job_id → production_job, step_id → recipe_step, machine_id → machine?, duration_s Z, settings T?, cost_line P?` | UNIQUE (job_id, step_id). Check source recipe, actual settings and matching machine cost line for timed machine work. |
+| `production_job` | `product_id → product, recipe_id U, business_day Day, planned P, good Z?, rejected Z?, location_id → location, sheet_id U?, posting_id → posting?` | Composite FKs from (product_id, recipe_id) and (product_id, sheet_id) to matching recipe and cost sheet. UNIQUE posting_id and sheet_id. A completed posting uses the job ID. Index both orders of business_day and product_id. |
+| `job_step` | `job_id → production_job, step_id → recipe_step, machine_id → machine?, duration_s Z, settings T?, cost_line P?` | UNIQUE (job_id, step_id) and (job_id, cost_line). Actual machine work requires positive time and a matching cost line. Manual work has no machine line. |
 | `job_consumption` | `job_step_id → job_step, line_no P, material_id → material_profile, location_id → location, quantity Qty, cost_line P, movement_id → material_movement` | PK (job_step_id, line_no). UNIQUE movement_id. Match the exact negative movement and material cost line for this job. |
 
-An unposted job has null good, rejected, sheet and posting fields. Completion sets all four, requires good + rejected > 0 and captures actuals in one transaction. Allow a difference from plan with a note. Verify one-to-one mappings to applicable sheet lines, currency and yield. Use a conditional update on an unposted job and require exactly one affected row. Add one production movement only if good > 0. Deduct all actual consumption, including waste, even for an all-reject job. Mark reversal by a compensating posting, never by reopening the job. Refuse reversal if resulting balances would be invalid.
+An unposted job has null good, rejected, sheet and posting fields. Completion sets all four, requires good + rejected > 0 and captures actuals in one transaction. Require a posting note if the total differs from plan. Verify one-to-one mappings to applicable sheet lines, currency and yield. Use a conditional update on an unposted job and require exactly one affected row. Add one production movement only if good > 0. Deduct all actual consumption, including waste, even for an all-reject job. Mark reversal by a compensating posting, never by reopening the job. Refuse reversal if resulting balances would be invalid.
+
+The planned fields remain fixed. Update/delete guards protect posted history, saved recipe data, cost lines and actuals. The correction carries its own business date, reason and unique link to the original posting. Movement numbers, locations and item IDs match the original lines with all signs inverted. A job of only manual steps with zero good output can have no stock lines and still retain a posting, sheet and correction.
 
 ## Phase 7 · Sales, returns and labels
 

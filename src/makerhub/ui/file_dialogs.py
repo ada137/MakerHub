@@ -73,8 +73,9 @@ class Form(QDialog):
 
 
 class TargetProduct(Form):
-    def __init__(self, parent: QWidget, catalog: Catalog, jobs: Jobs, selected: Product | None) -> None:
-        super().__init__(parent, "Choose a product for import")
+    def __init__(self, parent: QWidget, catalog: Catalog, jobs: Jobs, selected: Product | None,
+                 title: str = "Choose a product for import") -> None:
+        super().__init__(parent, title)
         self.catalog, self.jobs, self.selected = catalog, jobs, selected
         self.rows: list[Product] = []
         self.after: Cursor | None = None
@@ -83,7 +84,7 @@ class TargetProduct(Form):
         self.search.setPlaceholderText("Search by product, tag or ID")
         self.body.addWidget(self.search)
         self.results = QListWidget()
-        self.results.setAccessibleName("Import target")
+        self.results.setAccessibleName(title)
         self.body.addWidget(self.results)
         self.more = button("More products")
         self.buttons("Continue", self.more)

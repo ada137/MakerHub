@@ -12,13 +12,13 @@ from typing import BinaryIO
 from uuid import uuid4
 
 from makerhub.domain.assets import Meter
-from makerhub.domain.backup import PAYLOAD_LIMIT, RESERVE, Package, Receipt, RestorePlan, Summary
+from makerhub.domain.backup import PAYLOAD_LIMIT, PREVIOUS, RESERVE, Package, Receipt, RestorePlan, Summary
 from makerhub.domain.catalog import CatalogError, key
 from makerhub.domain.models import Library, LibraryError, Problem, Theme
 from makerhub.integrations.publication import discard, locked_file, publish_directory, rename
 from makerhub.integrations.windows import LocalFolders, hold_directory, hold_input, regular_file, validate_name
 from makerhub.storage import archive
-from makerhub.storage.database import DATABASE, check_files, connect
+from makerhub.storage.database import DATABASE, Schema, check_files, connect
 from makerhub.storage.files import read_record, write_record
 from makerhub.storage.inspection import inspect_database, require
 
@@ -166,7 +166,7 @@ class Backups:
             target = base / name
             self.folders.check_destination(target)
             _new(target)
-            _space(base, package.required)
+            _space(base, package.restore_space)
             safety_id = None
             if current:
                 if safety is None:
@@ -174,7 +174,7 @@ class Backups:
                 with self._destination(safety) as folder:
                     safety = folder
                     safety_id = directory_id(folder)
-                    same_drive = package.required if base.drive == folder.drive else 0
+                    same_drive = package.restore_space if base.drive == folder.drive else 0
                     _space(folder, current.required + same_drive)
             else:
                 safety = None
@@ -185,7 +185,7 @@ class Backups:
             require(directory_id(base) == plan.parent_identity)
             self.folders.check_destination(plan.target)
             _new(plan.target)
-            _space(base, plan.package.required)
+            _space(base, plan.package.restore_space)
             meter.count = len(plan.package.contents.files) + 1
             meter.size = plan.package.required - RESERVE
             with TemporaryDirectory(dir=base, prefix=".makerhub-restore-") as temporary:
@@ -198,6 +198,15 @@ class Backups:
                         if verified != plan.package:
                             raise CatalogError("The selected backup changed. Review the package again.")
                         archive.verify_staged(work, verified, meter)
+                        if verified.revision == PREVIOUS:
+                            # Only the verified copy is upgraded. Never write into a backup or the active library.
+                            Schema().upgrade_copy(work / DATABASE)
+                            updated = inspect_database(work / DATABASE, verified.library_id, meter)
+                            before = verified.contents
+                            require(updated.files == before.files and updated.links == before.links)
+                            counts = dict(updated.counts)
+                            require(all(counts.get(table) == count + (2 if table == "unit" else 0)
+                                        for table, count in before.counts))
                         (work / "library.lock").touch(exist_ok=False)
                         meter.tick()
                     _new(plan.target)

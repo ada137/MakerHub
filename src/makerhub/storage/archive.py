@@ -14,7 +14,7 @@ from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
 from makerhub.domain.assets import MAX_BYTES, Meter, identity
 from makerhub.domain.backup import (
-    ENTRY_LIMIT, HEAD, MANIFEST_LIMIT, PAYLOAD_LIMIT, RESERVE, VERSION, Contents, Member, Package,
+    ENTRY_LIMIT, HEAD, PREVIOUS, MANIFEST_LIMIT, PAYLOAD_LIMIT, RESERVE, VERSION, Contents, Member, Package,
 )
 from makerhub.domain.catalog import CatalogError
 from makerhub.domain.models import Theme
@@ -41,10 +41,10 @@ def _member(name: str, data: bytes) -> Member:
 
 
 def _manifest(library: UUID, token: str, created: str, kind: str, version: str,
-              content: Contents, metadata: tuple[Member, ...]) -> bytes:
+              content: Contents, metadata: tuple[Member, ...], revision: str = HEAD) -> bytes:
     return encoded({
         "format": "MakerHub", "version": 1, "backup_uuid": token, "kind": kind, "created_utc": created,
-        "app_version": version, "library_uuid": library.hex, "layout": 1, "revision": HEAD,
+        "app_version": version, "library_uuid": library.hex, "layout": 1, "revision": revision,
         "counts": dict(content.counts),
         "excluded_links": [{"asset_id": aid, "name": label} for aid, label in content.links],
         "payloads": [{"name": m.name, "bytes": m.size, "sha256": m.digest}
@@ -180,7 +180,8 @@ def verify(handle: BinaryIO, work: Path, meter: Meter, *, restore: bool = False)
         uid = UUID(hex=identity(record["library_uuid"]))
         token = identity(record["backup_uuid"])
         kind, created, version = record["kind"], record["created_utc"], record["app_version"]
-        require(kind in ("manual", "safety") and record["revision"] == HEAD)
+        require(kind in ("manual", "safety") and record["revision"] in (HEAD, PREVIOUS))
+        revision = record["revision"]
         require(datetime.fromisoformat(created).tzinfo == timezone.utc)
         require(bool(re.fullmatch(r"[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}", version)))
         prefs = archive.read(PREFERENCES)
@@ -192,10 +193,10 @@ def verify(handle: BinaryIO, work: Path, meter: Meter, *, restore: bool = False)
         expected = {"format": "MakerHub", "layout": 1, "library_id": uid.hex}
         require(marker == (json.dumps(expected, indent=2) + "\n").encode())
         db = _receive(archive, DATABASE, work, meter)
-        contents = inspect_database(work / DATABASE, uid, meter)
+        contents = inspect_database(work / DATABASE, uid, meter, revision)
         metadata = (_member(MARKER, marker), db, _member(PREFERENCES, prefs))
         # Comparing canonical bytes rejects extra keys, duplicate JSON names and forged counts.
-        require(raw == _manifest(uid, token, created, kind, version, contents, metadata))
+        require(raw == _manifest(uid, token, created, kind, version, contents, metadata, revision))
         require(set(archive.namelist()) == _METADATA | {f.name for f in contents.files})
         for item in contents.files:
             require(_receive(archive, item.name, work if restore else None, meter) == item)
@@ -206,7 +207,7 @@ def verify(handle: BinaryIO, work: Path, meter: Meter, *, restore: bool = False)
                 os.fsync(output.fileno())
         required = sum(m.size for m in (*contents.files, *metadata)) + RESERVE
         return Package(uid, token, kind, created, theme, contents, required, hashlib.sha256(raw).hexdigest(),
-                       db, metadata[0])
+                       db, metadata[0], revision)
 
 
 def verify_staged(root: Path, package: Package, meter: Meter) -> None:

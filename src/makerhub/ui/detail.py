@@ -11,6 +11,7 @@ from makerhub.ui.attachments import FilesPanel
 from makerhub.ui.gallery import GalleryPanel, Picture
 from makerhub.ui.jobs import Jobs
 from makerhub.ui.stock import StockPanel
+from makerhub.ui.production import ProductionPanel
 from makerhub.ui.costs import CostsPanel
 from makerhub.ui.product_form import ProductForm
 from makerhub.ui.widgets import ElidedLabel, button, label
@@ -87,6 +88,9 @@ class Detail(QDialog):
         self.costs.changed.connect(self._content_changed)
         self.tabs.addTab(self.stock, "Stock")
         self.tabs.addTab(self.costs, "Costs")
+        self.production = ProductionPanel(jobs, catalog)
+        self.production.changed.connect(self._content_changed)
+        self.tabs.addTab(self.production, "Production")
         self.tabs.currentChanged.connect(self._tab_changed)
         self.error = label("", "notice", wrap=True)
         layout.addWidget(self.error)
@@ -119,7 +123,7 @@ class Detail(QDialog):
         self.jobs.interrupt_previews()
         if self.tabs.widget(index) == self.files:
             self.files.activate()
-        elif self.tabs.widget(index) in (self.stock, self.costs):
+        elif self.tabs.widget(index) in (self.stock, self.costs, self.production):
             panel = self.tabs.widget(index)
             try:
                 panel.display(self.product)
@@ -147,7 +151,7 @@ class Detail(QDialog):
             self.gallery.display(product)
         else:
             self.files.product = product
-        if self.tabs.currentWidget() in (self.stock, self.costs):
+        if self.tabs.currentWidget() in (self.stock, self.costs, self.production):
             self._tab_changed(self.tabs.currentIndex())
         self.tabs.setTabText(self.tabs.indexOf(self.files), f"Files ({len(self.files.rows)})")
         self.tabs.setTabText(self.tabs.indexOf(self.gallery), f"Images ({len(self.gallery.photos)})")

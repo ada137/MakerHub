@@ -153,8 +153,24 @@ Open **Library → Import…** with Ctrl+I or a local file drop. Keep the existi
 3. **Apply common properties** to selected proposals. Preserve individual edits unless explicitly replaced. Only checked fields apply. **Apply to selection** saves changes to the draft plan, as does leaving this step. Returning to an unchanged selection reuses the plan. Changing inputs, grouping or cleanup starts a new scan.
 4. **Confirm and import** after showing the final mapping, duplicate actions, skipped items, byte totals and available space. Show progress and Cancel. Report created product IDs, updated targets, skipped files, failures and remaining work. Offer **Review unfinished** for incomplete groups while the wizard stays open. After a restart, reopen and scan again. See the [walkthrough](../README.md#review-bulk-import).
 
+## Production
+
+With a library open, **Materials**, **Machines** and **Production** are sidebar destinations. Open a product's **Production** tab for recipes and its jobs, or use **Production → Choose product…** to search without going back to Library.
+
+| Screen | What to check |
+|---|---|
+| Materials | See the total, price unit, status, supplier and balances by location. **Record movement…** previews the selected location. The history shows a running total for the material. **Reverse…** is for independent movements. A job entry points back to Production. |
+| Machines | Enter a technology, model, nominal power, hourly rate, electricity option and notes. Archive and restore keep past records available. |
+| Product → Production | Choose a version, create another recipe or start a **New version…**. Use **Add step…**, **Edit step…**, **Up**, **Down** and **Remove**. Each step offers per-piece material inputs and specific managed revisions. |
+| Plan job | Review the steps, settings and file revisions. Confirm the date, quantity and destination before saving. Planned jobs appear first. |
+| Complete | Check **Output and costs**, then each numbered step. Specify actual time and total consumption, adding lines for split locations. The electricity field is available only for machines charged separately. |
+| Review completion | Read the balance changes, costs, gaps and actual settings. **Cancel** returns to the edited values. **Complete job** saves all effects together. |
+| View record | Read frozen inputs and costs. **Use as estimate…** asks before selecting a cost. **Reverse job…** previews the original locations, explains the effect on the estimate and requires a reason. Reversed rows remain visible. |
+
+Try the [resin walkthrough](../README.md#review-production) in a disposable library.
+
 ## Accessibility and growth
 
 - Use standard Qt controls and accessible names for icons, state changes and card actions. Offer keyboard alternatives to drag, reorder and context menus. Tab order follows the reading order. Ctrl+F focuses search, Ctrl+N creates a product when available, Enter opens selection and Escape dismisses a transient panel safely. Return focus to the initiating control.
 - Use System, Light and Dark palettes with shared spacing, semantic colors and visible focus. Use text plus icons for missing files, stock warnings and validation. Target at least 4.5:1 body-text contrast. Test Windows high contrast, keyboard-only operation, Narrator and 100%, 150% and 200% scaling. At narrow widths collapse navigation to a labeled menu, wrap the toolbar and reflow cards. Allow horizontal scrolling in the table.
-- Phase 6 adds Production, Materials and Machines. Show consumption and resulting balances before completion. Phase 7 adds Sales, return limits, ID lookup and actual-size label preview. Phase 8 adds Dashboard and Reports with date filters, units, currency and export. Keep the Library context available throughout.
+- Phase 7 adds Sales, return limits, ID lookup and actual-size label preview. Phase 8 adds Dashboard and Reports with date filters, units, currency and export. Keep the Library context available throughout.

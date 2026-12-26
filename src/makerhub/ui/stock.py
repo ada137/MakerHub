@@ -174,13 +174,14 @@ class StockPanel(QWidget):
     def _selected(self) -> None:
         row = self.table.currentRow()
         entry = self.rows[row] if 0 <= row < len(self.rows) else None
-        self.reverse.setEnabled(bool(entry and not entry.reversed and not entry.movement.reversal_of))
+        self.reverse.setEnabled(bool(entry and not entry.production and not entry.reversed and not entry.movement.reversal_of))
         if not entry:
             self.info.display("No movements yet. Record an opening balance or production.")
             return
         day = datetime.fromtimestamp(entry.posted / 1_000_000).strftime("%d %b %Y, %H:%M")
         m = entry.movement
-        self.info.display("    ·    ".join(filter(None, (f"Posted {day}", m.reference, m.note))))
+        self.info.display("    ·    ".join(filter(None, (f"Posted {day}", m.reference, m.note,
+                                                         "Reverse in Production" if entry.production else ""))))
 
     def _fail(self, error: CatalogError) -> None:
         self.error.setText(str(error))

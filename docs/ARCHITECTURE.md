@@ -1,6 +1,6 @@
 # Architecture
 
-The [owner approved D1–D8](DECISIONS.md) on 2026-12-21. Later designs remain proposals. Build a single offline Windows application. Use one process for the shell, a local SQLite database for searchable records and ordinary files for large immutable originals. Keep a separate process as an option for risky native preview work. A background service, browser runtime and database server would add installation and recovery work without a multi-user requirement.
+The [owner approved D1–D10](DECISIONS.md) through production. Later phases require separate approval. Build a single offline Windows application. Use one process for the shell, a local SQLite database for searchable records and ordinary files for large immutable originals. Keep a separate process as an option for risky native preview work. A background service, browser runtime and database server would add installation and recovery work without a multi-user requirement.
 
 ## Boundaries
 
@@ -69,6 +69,16 @@ Plan a small packaging trial before depending on native rendering. Compare a [Py
 The [import service](../src/makerhub/services/imports.py) runs on the existing single-writer queue. It takes the guarded intake snapshot once, including file identities and hashes. [ImportRecords](../src/makerhub/storage/imports.py) batches lookups for names and file digests, including previous revisions, external file observations and gallery images. Before saving, recheck targets, conflicts, capacity and source identity. Each group uses a separate [recoverable transaction](STORAGE.md#phase-55--bulk-import). Completed groups remain visible after cancellation. Retry rescans only the unfinished paths and invalidates duplicate consent and gallery choices when bytes change. No new schema or dependency.
 
 The [static SVG renderer](../src/makerhub/integrations/svg.py) rebuilds supported local shapes before giving them to the existing Qt SVG module in the bounded offline worker. [Limits](VIEWER.md#phase-55--static-svg-and-file-workflow) cover input size, nesting, elements, rendering time, memory and output dimensions. Unavailable previews preserve the original file.
+
+## Phase 6 production
+
+The shared library queue runs [production commands](../src/makerhub/services/production.py) for the product tab and sidebar. The [domain](../src/makerhub/domain/production.py) validates immutable values, parses quantities in millionths of a base unit and converts compatible rates exactly. A profile stores one price unit and a default location. Each balance comes from a signed movement history. Product tags for materials and the quantities actually consumed are independent.
+
+- [Resource records](../src/makerhub/storage/resources.py) reuse catalog material and technology identities, the library currency and the stock locations. Machine profiles can include electricity in the hourly rate. The cost engine rejects a second electricity charge on that step. No machine commands or network services are involved.
+- [Recipe and job planning](../src/makerhub/storage/recipes.py) save an immutable version, ordered steps, materials per planned piece and any pinned managed revisions. A planned job references this version. The time shown is for the step as a whole. Only quantities scale with planned output. Planning changes no balances.
+- [Completion](../src/makerhub/storage/production.py) first computes a read-only preview. Under the writer transaction, load the plan again, verify actuals, combine consumption per material and location, calculate the batch using exact rates and compare the new preview with the confirmed one. Write the sheet, posting, steps, consumption, debits and any good output, then conditionally finalize the job. A failed operation rolls back together. The job UUID identifies the posting. A matching retry returns its saved record, including after restart. Changed data or a reversed job cannot post again.
+- Historical records read the saved sheet and original step inputs. A user can select a known positive-yield sheet in a separate action. A correction checks current balances and posts a linked opposite line for every original movement, leaving the sheet and selected estimate intact. The manual movement screens reject individual corrections of job rows.
+- [Recovery verification](../src/makerhub/storage/production_checks.py) checks identities, material and product balances, linked corrections, yield, pinned revisions and the mapping from actuals to movements and stored costs. See the [schema](SCHEMA.md) and [upgrade path](STORAGE.md#production-upgrade-and-recovery).
 
 ## Consistency, responsiveness and diagnostics
 

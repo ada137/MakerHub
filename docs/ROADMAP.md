@@ -1,6 +1,6 @@
 # Roadmap and acceptance
 
-**Status** · The owner approved Phase 5 and [Phase 5.5](../prompts/05.5-bulk-import.md) on 2026-12-25 UTC. Try [bulk import](../README.md#review-bulk-import) and [file previews](../README.md#review-file-previews). The [progress log](../PROGRESS.md) records Windows tests and known limits. [D1–D9](DECISIONS.md) are approved. D10–D13 remain open. Present D10 before Phase 6 implementation. Stop before Phase 7.
+**Status** · The owner approved Phases 5 and [5.5](../prompts/05.5-bulk-import.md) and [D1–D10](DECISIONS.md). Phase 6 is ready for owner review. Try [a production job](../README.md#review-production) and check [Windows test results and limitations](../PROGRESS.md). D11–D13 remain open. Stop before Phase 7.
 
 The numbered prompts remain the work orders. The following acceptance plan is proposed for approval. Start only the phase the owner authorizes, update [progress](../PROGRESS.md) at meaningful checkpoints, report evidence and deviations, then stop. No deployment, publishing or commits are implied.
 

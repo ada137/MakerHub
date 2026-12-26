@@ -9,6 +9,7 @@ from uuid import uuid4
 
 from sqlalchemy import Connection
 
+from makerhub.domain.backup import HEAD, PREVIOUS
 from makerhub.domain.catalog import (
     FACETS, GROUPS, PAGE_SIZE, SORTS, STATUSES, CatalogError, Choices, Cursor,
     Metadata, Page, Photo, Product, Query, View, key,
@@ -43,7 +44,8 @@ _PROJECTION = """
 
 
 def _products(db: Connection, clause: str, values: tuple[object, ...]) -> tuple[Product, ...]:
-    source = _CURRENT if db.exec_driver_sql("SELECT version_num FROM alembic_version").scalar() == "0004_mvp" else _LEGACY
+    revision = db.exec_driver_sql("SELECT version_num FROM alembic_version").scalar()
+    source = _CURRENT if revision in (PREVIOUS, HEAD) else _LEGACY
     rows = db.exec_driver_sql(_PROJECTION.format(source=source) + clause, values).mappings().all()
     if not rows:
         return ()

@@ -14,6 +14,7 @@ from alembic.script import ScriptDirectory
 from sqlalchemy import Connection, create_engine, event
 from sqlalchemy.pool import NullPool
 
+from makerhub.domain.backup import HEAD
 from makerhub.domain.models import Library, LibraryError, Location, Problem
 from makerhub.integrations.windows import regular_file
 
@@ -88,13 +89,13 @@ def schema_sql(db: Connection) -> tuple[tuple[str, ...], ...]:
     ))
 
 
-@lru_cache(maxsize=1)
-def trusted_schema() -> tuple[tuple[str, ...], ...]:
+@lru_cache(maxsize=2)
+def trusted_schema(revision: str = HEAD) -> tuple[tuple[str, ...], ...]:
     """Build the allowlist from the installed migrations, never the incoming file."""
     engine = create_engine("sqlite+pysqlite://")
     try:
         with engine.begin() as conn:
-            Schema()._migrate(conn)
+            Schema()._migrate(conn, revision)
             return schema_sql(conn)
     finally:
         engine.dispose()
@@ -102,6 +103,13 @@ def trusted_schema() -> tuple[tuple[str, ...], ...]:
 
 def validate_schema(connection: Connection, revision: str) -> None:
     query = connection.exec_driver_sql
+    if revision == HEAD:
+        if schema_sql(connection) != trusted_schema(revision) or query("PRAGMA integrity_check").all() != [("ok",)]:
+            raise LibraryError(Problem.DAMAGED)
+        if query("PRAGMA foreign_key_check").first():
+            raise LibraryError(Problem.DAMAGED)
+        check_pointers(connection)
+        return
     objects = set(query(
         "SELECT type, name FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*'"
     ))
@@ -168,10 +176,10 @@ class Schema:
             raise LibraryError(Problem.VERSION)
         self.head = self.revisions[0]
 
-    def _migrate(self, connection: Connection) -> None:
+    def _migrate(self, connection: Connection, revision: str = "head") -> None:
         self.config.attributes["connection"] = connection
         try:
-            command.upgrade(self.config, "head")
+            command.upgrade(self.config, revision)
         finally:
             del self.config.attributes["connection"]
 

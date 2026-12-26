@@ -1,5 +1,5 @@
 # MakerHub — Product specification
-The owner approved [D1–D9 and the Phase 5.5 scope](DECISIONS.md). Later milestones remain proposals. All UI and project documentation in English.
+The owner approved [D1–D10 and the Phase 6 scope](DECISIONS.md). Later milestones remain proposals. All UI and project documentation in English.
 
 ## Product and scope
 Local-first, offline, single-user Windows desktop application for digital manufacturing assets and physical inventory. Support 3D printing, laser engraving, laser cutting, CNC and user-defined technologies; a product may use several technologies. No accounts, mandatory cloud, machine control, scraping or marketplace integration. MVP includes catalog, file management, basic stock, costs and manual backup. Later milestones deliver all advanced features below.
@@ -22,9 +22,9 @@ Local-first, offline, single-user Windows desktop application for digital manufa
 | IMPORT-03 | Review duplicate content, name collisions, disk requirements and errors. Support cancellation, independent product outcomes and safe retries. | 5.5 |
 | IMPORT-04 | Offer offline drag and drop and file or folder pickers through a keyboard-accessible Library import wizard. | 5.5 |
 | VIEW-02 | Add bounded offline SVG thumbnails with a placeholder on unsafe, unsupported or failed rendering. | 5.5 |
-| MAT-01 | Materials: name, type, unit (g, kg, mm², m², piece etc.), supplier, price per unit, stock, reorder threshold, location; compatible unit conversions only; movement history. | Later |
-| MACH-01 | Machine profiles: name, technology, model, nominal power, hourly wear rate, notes, active/archive. No machine connection. | Later |
-| PROD-01 | Production recipes with multiple steps, machines, material quantities, settings and file revisions; jobs with date, planned and good/rejected quantities, duration, actual consumption and cost snapshots. Complete once atomically, add good stock and deduct actual material; reverse through explicit correction. | Later |
+| MAT-01 | Materials: name, type, unit (g, kg, mm², m², mL, L and whole pieces), supplier, price per unit, stock, reorder threshold, location; compatible unit conversions only; movement history. | 6 |
+| MACH-01 | Machine profiles: name, technology, model, nominal power, hourly wear rate, notes, active/archive. No machine connection. | 6 |
+| PROD-01 | Production recipes with multiple steps, machines, material quantities, settings and file revisions; jobs with date, planned and good/rejected quantities, duration, actual consumption and cost snapshots. Complete once atomically, add good stock and deduct actual material; reverse through explicit correction. | 6 |
 | SALE-01 | Local sales records: date, product, quantity, unit price, discount, optional reference/notes, historical cost snapshot; atomic stock deduction, return/reversal; revenue and estimated gross margin. No invoicing, VAT accounting or payment processing. | Later |
 | LABEL-01 | QR encodes stable MakerHub product ID, not absolute paths; print/export labels with product name, ID, optional price; configurable dimensions, preview and PDF. Lookup by pasted/scanned ID. | Later |
 | REPORT-01 | Dashboard with counts, low stock, recent activity; reports for stock, production, material use, revenue and estimated margins; date filters; CSV UTF-8 and XLSX export with units/currency, no formula injection. | Later |
@@ -52,6 +52,16 @@ The [Phase 5.5 wizard](UI.md#bulk-import-wizard) starts from Library. The user d
 
 Advanced product variants are [D13](DECISIONS.md), outside this phase. Folder grouping does not assign inventory, prices or a parent/child relationship.
 
+## Production
+
+[Approved D10](DECISIONS.md) applies to both [the product and the workshop queue](UI.md#production). See [the resin example](../README.md#review-production) for expected balances and prices.
+
+- **MAT-01** · Attach a profile to an existing material name or create a new one. Record openings, receipts, usage and explained adjustments by location. Alert on total stock at or below an optional threshold. Changing the default location moves no stock. Convert only within g/kg, mm²/m² or mL/L. Keep pieces whole. Never infer resin density. Changing a profile unit preserves balances, prices and thresholds exactly or requests a new price.
+- **MACH-01** · Store the technology, model, nominal power, hourly rate, inclusion of electricity and notes. Archived machines remain in history. Restore a machine or choose an active one for new work. Settings are text for reference only.
+- **PROD-01** · Save ordered versions of recipes per product. A step can use a machine, per-piece quantities and specific managed file revisions. A planned job fixes the version, date, finished location and planned count without reserving stock. Start actuals from the plan. Let the operator edit duration, settings, machine, total quantities and source locations for each step, including waste.
+- Preview actual consumption, finished output, balances and costs. Require explicit good and rejected counts with at least one piece in total. Require a note when their sum differs from the plan. Check stock across all steps by material and location. Post the whole job once. Reject stale confirmations and insufficient balances. Retain the actuals, rates and resulting costs permanently.
+- Correct the entire job once, with a reason and date, at its original locations. Keep the original and the correction. A job movement cannot be reversed on its own. Replace a mistake by planning another job. An explicitly adopted product estimate remains selected until the operator changes it.
+
 ## UX
 Sidebar: Dashboard, Library, Collections, Production, Inventory, Materials, Machines, Sales, Reports, Settings. Hide unfinished modules or clearly mark unavailable; no fake controls. Library toolbar: search, filters, sort, add, import, grid/table toggle. Cards show cover, name, technology, stock and unit cost. Detail tabs: Overview, Files, Images, Stock, Costs, Production, Sales (as available). Keyboard navigation, accessible labels, visible focus, high-DPI support, resizable window, readable contrast. Light/Dark/System themes via shared design tokens. Confirm destructive actions, show progress for long jobs, allow cancellation where safe. User photos are local imports, not uploads to a server.
 
@@ -66,7 +76,7 @@ A clean Windows installation launches offline. User can create a product, import
 
 ## Phase 0 clarifications for owner review
 
-The baseline above remains intact. The owner approved the catalog, file, stock, cost and recovery rules in [D5–D8](DECISIONS.md). [D9](VIEWER.md) approves the Phase 5 viewer and static 3MF previews. D10–D13 remain open. See [field definitions](SCHEMA.md), [recovery rules](STORAGE.md), [wireframes](UI.md) and [phase acceptance](ROADMAP.md).
+The baseline above remains intact. The owner approved the catalog, file, stock, cost and recovery rules in [D5–D8](DECISIONS.md). [D9](VIEWER.md) approves the Phase 5 viewer and static 3MF previews. D10 approves production including mL and L for resin. D11–D13 remain open. See [field definitions](SCHEMA.md), [recovery rules](STORAGE.md), [wireframes](UI.md) and [phase acceptance](ROADMAP.md).
 
 ### Finding the right product · approved D5 catalog behavior
 
@@ -89,7 +99,7 @@ Implement the product, search and photo rules below in Phase 2. QR, stock, jobs 
 
 - A successful backup covers all referenced managed history, library preferences and a portable theme. The local package is unencrypted. Restore uses a new directory and requires a verified safety copy when a library is active. Show which external contents are excluded and warn about sensitive paths in the database. Preview the restored counts, target, required space and compatibility before changing the active library. Keep the existing library available for rollback.
 
-### Stock and costs · approved D7 · later sales rules proposed
+### Stock and costs · approved D7 and D10
 
 - Start with a default location. Each finished-product movement is a nonzero signed whole quantity at one location. Enforce sufficient stock there. Show total across locations and flag low stock when total is at or below a configured threshold, including zero. Blank threshold disables the alert.
 - One opening entry per product and location, before other movements. Use adjustments with reasons thereafter. A reversal posts the exact opposite once, remains linked to the original and must pass the same balance checks. Correct job and sale movements through the originating transaction. A manual movement marked Sale in MVP records stock only and creates no historical revenue.

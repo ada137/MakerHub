@@ -15,7 +15,7 @@ from makerhub.storage.libraries import LibraryStore, MARKER, PENDING
 def test_create_open_and_switch(tmp_path: Path, manager: LibraryManager, store: LibraryStore) -> None:
     first = manager.activate(Request(tmp_path, "Dílna #1 50%"))
     root = first.location.root
-    assert first.created_at == 123 and first.revision == "0004_mvp"
+    assert first.created_at == 123 and first.revision == "0005_production"
     assert manager.activate(Request(root)) == first
     with pytest.raises(LibraryError) as error:
         manager.activate(Request(tmp_path / "missing"))

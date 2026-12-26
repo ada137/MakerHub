@@ -7,8 +7,9 @@ from fractions import Fraction
 from makerhub.domain.catalog import CatalogError, clean_name
 from makerhub.domain.inventory import whole
 
-UNITS = {"g": ("mass", 1), "kg": ("mass", 1000), "mm²": ("area", 1),
-         "m²": ("area", 1_000_000), "piece": ("count", 1)}
+MVP_UNITS = {"g": ("mass", 1), "kg": ("mass", 1000), "mm²": ("area", 1),
+             "m²": ("area", 1_000_000), "piece": ("count", 1)}
+UNITS = {**MVP_UNITS, "mL": ("volume", 1), "L": ("volume", 1000)}
 SCALE = 1_000_000
 
 
@@ -60,7 +61,10 @@ class Material:
     def from_units(cls, label: str, quantity: int, unit: str, price_unit: str, rate: int | None) -> Material:
         if unit not in UNITS or price_unit not in UNITS or UNITS[unit][0] != UNITS[price_unit][0]:
             raise CatalogError("Choose compatible units for the amount and price.")
-        return cls(clean_name(label), whole(whole(quantity, "Quantity", 1) * UNITS[unit][1], "Quantity"),
+        whole(quantity, "Quantity", 1)
+        if unit == "piece" and quantity % SCALE:
+            raise CatalogError("Enter whole pieces.")
+        return cls(clean_name(label), whole(quantity * UNITS[unit][1], "Quantity"),
                    price_unit, rate)
 
 

@@ -76,9 +76,12 @@ class Entry:
     posted: int
     reversed: bool
     location_name: str
+    production: bool = False
 
     def correction(self) -> Movement:
         m = self.movement
+        if self.production:
+            raise CatalogError("Reverse the complete job in Production.")
         if self.reversed or m.reversal_of:
             raise CatalogError("Only an original movement can be reversed once.")
         return Movement(m.product, m.location, "reversal", -m.delta, reversal_of=self.id)

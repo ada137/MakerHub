@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (
     QCheckBox, QDialog, QFileDialog, QFormLayout, QHBoxLayout, QLineEdit, QPlainTextEdit, QVBoxLayout, QWidget,
 )
 
-from makerhub.domain.backup import Contents, Package, RestorePlan, Summary
+from makerhub.domain.backup import PREVIOUS, Contents, Package, RestorePlan, Summary
 from makerhub.domain.catalog import CatalogError
 from makerhub.domain.models import Preferences
 from makerhub.services.backups import Recovery
@@ -21,7 +21,9 @@ from makerhub.ui.widgets import ElidedLabel, button, choose_folder, label
 def _counts(contents: Contents) -> str:
     n = dict(contents.counts)
     fields = (("product", "product"), ("product_image", "photo"), ("asset_revision", "managed revision"),
-              ("stock_movement", "movement"))
+              ("stock_movement", "stock movement"))
+    if "production_job" in n:
+        fields += (("material_movement", "material movement"), ("production_job", "job"))
     return "    ·    ".join(f"{n[k]:,} {title}" + ("" if n[k] == 1 else "s") for k, title in fields)
 
 
@@ -70,7 +72,7 @@ class BackupReview(Form):
 class RestoreFolders(Form):
     def __init__(self, parent: QWidget, package: Package, active: bool) -> None:
         super().__init__(parent, "Restore to a new folder", 620, 400)
-        self.body.addWidget(label(f"Verified package    ·    {_size(package.required)} including reserve\n"
+        self.body.addWidget(label(f"Verified package    ·    {_size(package.restore_space)} including reserve\n"
                                   + _counts(package.contents), "muted", wrap=True))
         fields = QFormLayout()
         self.body.addLayout(fields)
@@ -109,8 +111,10 @@ class RestoreReview(Form):
         package = plan.package
         self.plan = plan
         stamp = datetime.fromisoformat(package.created).astimezone().strftime("%d %b %Y, %H:%M")
+        schema = ("Older schema. Only the restored copy will be upgraded."
+                  if package.revision == PREVIOUS else "Current schema")
         self.body.addWidget(label(f"{package.kind.title()} backup    ·    {stamp}    ·    Format 1"
-                                  "    ·    Current schema\n" + _counts(package.contents), "muted", wrap=True))
+                                  f"    ·    {schema}\n" + _counts(package.contents), "muted", wrap=True))
         fields = QFormLayout()
         fields.addRow("Source", _path(plan.path))
         fields.addRow("Library ID", label(str(package.library_id)))
@@ -118,7 +122,7 @@ class RestoreReview(Form):
             fields.addRow("Active library", _path(plan.current.library.location.root))
             fields.addRow("Safety backup", _path(plan.safety))
         fields.addRow("New library", _path(plan.target))
-        space = f"{plan.target.drive}  {_size(package.required)}"
+        space = f"{plan.target.drive}  {_size(package.restore_space)}"
         if plan.current and plan.safety:
             space += f"  +  {plan.safety.drive}  {_size(plan.current.required)} for safety"
         fields.addRow("Space to allow", label(space))

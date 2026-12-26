@@ -34,7 +34,7 @@ def read_batch(db: Connection, sid: str) -> Batch:
     return Batch(good, materials, machines, labor, consumables, other)
 
 
-def _insert(db: Connection, pid: str, now: int, code: str, batch: Batch, result: Estimate) -> str:
+def insert_batch(db: Connection, pid: str, now: int, code: str, batch: Batch, result: Estimate) -> str:
     sid = uuid4().hex
     db.exec_driver_sql("INSERT INTO cost_sheet VALUES (?,?,?,?,?,?,?,?,?,?)", (
         sid, pid, code, batch.good, batch.labor, batch.consumables, batch.other, result.total, result.unit, now,
@@ -86,7 +86,7 @@ class CostRecords:
             if costs.monetary and not locked:
                 db.exec_driver_sql("UPDATE library_currency SET locked_at=?", (now,))
             if result and costs.batch and (not sid or read_batch(db, sid) != costs.batch):
-                sid = _insert(db, pid, now, unit.code, costs.batch, result)
+                sid = insert_batch(db, pid, now, unit.code, costs.batch, result)
             db.exec_driver_sql("""
                 INSERT INTO product_cost VALUES (?,?,?,?,?,?) ON CONFLICT(product_id) DO UPDATE SET
                 mode=excluded.mode, manual=excluded.manual, sale_price=excluded.sale_price,

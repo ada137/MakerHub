@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 from alembic.util.exc import CommandError
 from sqlalchemy.exc import SQLAlchemyError
 
+from makerhub.domain.backup import HEAD, PREVIOUS
 from makerhub.domain.models import Library, LibraryError, Location, Problem, UpgradeRequired
 from makerhub.integrations.preview_process import process
 from makerhub.integrations.shell import WindowsShell
@@ -18,6 +19,7 @@ from makerhub.services.catalog import Catalog
 from makerhub.services.gallery import Gallery
 from makerhub.services.imports import Imports
 from makerhub.services.previews import Previews
+from makerhub.services.production import Production
 from makerhub.services.workshop import Workshop
 from makerhub.storage import recovery
 from makerhub.storage.asset_files import AssetFiles
@@ -32,6 +34,7 @@ from makerhub.storage.imports import ImportRecords
 from makerhub.storage.inventory import Ledger
 from makerhub.storage.photos import PhotoRecords
 from makerhub.storage.preview_files import PreviewFiles
+from makerhub.storage.production import ProductionRecords
 from makerhub.storage.transfers import Receipts
 
 MARKER = "makerhub.json"
@@ -116,7 +119,7 @@ class LibraryStore:
                 previews = Previews(PreviewFiles(depot), process)
                 attachments = AssetRecords(root, self.now_ns)
                 files = Attachments(attachments, depot, Delivery(depot, self.shell), previews)
-                if library.revision in ("0003_files", "0004_mvp"):
+                if library.revision in ("0003_files", PREVIOUS, HEAD):
                     files.recover()
                 images = PhotoRecords(root, self.now_ns)
                 gallery = Gallery(images, ImageFiles(root, receipts))
@@ -124,7 +127,8 @@ class LibraryStore:
                 workshop = Workshop(Ledger(root, self.now_ns), CostRecords(root, self.now_ns))
                 products = Products(root, self.now_ns)
                 imports = Imports(ImportRecords(products, attachments, images), files, gallery)
-                catalog = Catalog(products, gallery, files, workshop, imports)
+                production = Production(ProductionRecords(root, self.now_ns))
+                catalog = Catalog(products, gallery, files, workshop, imports, production)
                 return Session(library, stack.pop_all(), catalog)
         except (OSError, sqlite3.Error, SQLAlchemyError, CommandError) as exc:
             raise LibraryError(_error(exc)) from exc

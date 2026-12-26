@@ -1,6 +1,6 @@
 # MakerHub
 
-MakerHub 0.5.5 is an offline Windows desktop app for managing a manufacturing library. **Phases 5 and 5.5 are approved.** Start with [bulk import](#review-bulk-import) and [file previews](#review-file-previews). Earlier walkthroughs cover [the MVP](#review-the-mvp), [file management](#review-file-management) and [the catalog](#review-the-catalog). Use disposable test data while reviewing the app.
+MakerHub 0.6.0 is an offline Windows desktop app for managing a manufacturing library. **Phase 6 is ready for review.** Start with [a resin production job](#review-production). Earlier walkthroughs cover [bulk import](#review-bulk-import), [file previews](#review-file-previews), [the MVP](#review-the-mvp), [file management](#review-file-management) and [the catalog](#review-the-catalog).
 
 ## Run the prepared workspace
 
@@ -20,6 +20,23 @@ $profileFolder = [System.IO.Directory]::CreateTempSubdirectory("makerhub-review-
 ```
 
 Reuse the same profile to check restart behavior. A profile holds preferences separately from the library. Keep test libraries in a different temporary folder. If an open fails, preserve the folder and choose another. Never delete a lock file to force access. A closed library can retain its lock file.
+
+## Review production
+
+Use a **new test library** and a product with no finished stock. No printer connection or real files are required. The example uses the default currency of CZK with two decimal places. Check **Settings → Library currency** before saving prices.
+
+**Upgrading an existing library** requires approval in the app. Before upgrading, keep a separate complete copy of the closed library or make a verified backup in the previous version. The upgrade saves a database snapshot under `recovery`. This snapshot excludes photos and files. Earlier versions may no longer open an upgraded library. To try an existing backup without upgrading the original, use **Settings → Restore…** and choose a new folder.
+
+1. In **Materials → New material**, enter **Grey resin**, type **UV resin**, unit **L**, price **500**, low at **0.1** and location **Default**. Save, then choose **Record movement… → Opening**. Enter **250 mL**. The available stock is now **0.25 L**.
+2. In **Machines → New machine**, enter **Resin printer**, technology **SLA**, power **100 W** and hourly rate **20**. Leave **Hourly rate includes electricity** clear.
+3. Open the product in **Library → Production → New recipe…**. Name it **Resin batch**. Add a **Print** step using the printer for **2 h**. Add **25 mL** of Grey resin per piece. If you have a managed file, you can tick a specific revision here. Add a second, manual **Wash** step. Save the recipe.
+4. Choose **Plan job…** for **5** pieces at Default. Check the date before saving. Planning leaves stock unchanged. Return to the job from the **Production** sidebar or the product tab.
+5. Choose **Complete…**. Enter **4** good and **1** rejected. Leave extras at zero. On **1. Print**, enter electricity **5** CZK/kWh. Select the resin line and **Edit…** the planned **125 mL** to **150 mL** to include waste.
+6. Choose **Review completion**. Expect **100 mL** of resin left, **4** pieces in stock, **116 CZK** per batch and **29 CZK** per good piece. The batch includes 75 CZK resin, 40 CZK machine time and 1 CZK electricity. **Cancel** returns to the form without posting. Choose **Complete job** to record everything together.
+7. Check **Materials** for the low-stock alert. Change the resin price, then reopen **Production → View record…**. The original costs stay the same. **Use as estimate…** is optional. It selects a known unit cost while keeping the manual cost and sale price.
+8. To correct the example, choose **Reverse job…**, check each balance and give a reason. Expect 250 mL of resin and zero finished pieces. Reversal retains the record and any estimate you separately selected. If needed, change that choice under **Costs**. Record a replacement as a new job.
+
+A shortage blocks all changes, including a reversal that would take finished stock below zero. Missing prices give an unknown cost. If all pieces are rejected, record zero good and five rejected. The job still uses materials and has no cost per good piece. A different total output needs a note.
 
 ## Review bulk import
 
@@ -84,7 +101,7 @@ Expect **114.50 CZK per batch** and **28.63 CZK per unit**. Choose **Unit prices
 4. Check the active path in **Library details**. Restart, open the product and compare the cover, current versions, stock, history, estimate, manual cost and sale price. **Switch library** lets you reopen the original. The two copies have the same library ID and independent contents.
 5. If the original cannot open, choose **Settings → Restore…** from the chooser and use **Open restored library**. An interrupted switch returns to the chooser. Keep both folders and verify their paths before opening either one.
 
-**Older libraries** from Phases 1–3 prompt before upgrading to `0004_mvp`. Cancel leaves the database unchanged. An approved upgrade saves a verified database snapshot under `recovery`. This snapshot does not contain your photos or files. Keep an independent copy of the complete closed library before upgrading. Earlier versions may no longer open it.
+**Older libraries** through Phase 5.5 prompt before upgrading to `0005_production`. Cancel leaves the database unchanged. See [the upgrade instructions](#review-production) before opening an existing library.
 
 ## Review file management
 
@@ -153,6 +170,7 @@ Run `.\.venv\Scripts\python.exe -m pytest -q -s tests/benchmark_backup.py` for a
 | Library selection, interrupted imports, upgrades and recovery | [Storage](docs/STORAGE.md) |
 | Windows screen layouts, navigation and accessibility | [Wireframes](docs/UI.md) |
 | Phase 5.5 bulk import modes and acceptance checks | [Requirements](docs/REQUIREMENTS.md#bulk-import) · [Development prompt](prompts/05.5-bulk-import.md) |
+| Phase 6 materials, machines, jobs and reversals | [Production](docs/REQUIREMENTS.md#production) · [Development prompt](prompts/06-production.md) |
 | Risks, acceptance checks and order of work | [Roadmap](docs/ROADMAP.md) |
 
 Use [the progress log](PROGRESS.md) and [agent instructions](AGENTS.md) at the start of every session. Follow one numbered prompt per approved phase, beginning with [planning](prompts/00-planning.md). After an interruption use [the resume prompt](prompts/RESUME.md). Keep libraries, backups and private data outside the repository.

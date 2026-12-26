@@ -16,6 +16,8 @@ from makerhub.ui.recovery import RecoveryPanel
 from makerhub.domain.catalog import CatalogError
 from makerhub.ui.browser import Browser
 from makerhub.ui.inventory import CurrencyDialog, Inventory
+from makerhub.ui.production import ProductionPanel
+from makerhub.ui.resources import Machines, Materials
 from makerhub.ui.jobs import Jobs
 from makerhub.ui.graphics import Icon
 from makerhub.ui.pages import Chooser, Details, Settings
@@ -129,6 +131,13 @@ class MainWindow(QMainWindow):
         self.inventory.changed.connect(self.browser.reload)
         self.surface.addWidget(self.inventory)
         self.inventory_nav.clicked.connect(self._inventory)
+        self.materials = Materials(self.jobs)
+        self.machines = Machines(self.jobs)
+        self.production = ProductionPanel(self.jobs)
+        for nav, page in zip(self.work_nav, (self.materials, self.machines, self.production), strict=True):
+            self.surface.addWidget(page)
+            nav.clicked.connect(lambda checked=False, p=page: self._work(p))
+            page.changed.connect(self.browser.reload)
         self.settings.currency.clicked.connect(self._currency)
         workspace = QVBoxLayout()
         self.warning = label("", "notice", wrap=True)
@@ -169,9 +178,15 @@ class MainWindow(QMainWindow):
         self.collections_nav.hide()
         self.inventory_nav = nav_button("Inventory", "inventory")
         self.inventory_nav.hide()
+        self.materials_nav = nav_button("Materials", "materials")
+        self.machines_nav = nav_button("Machines", "machines")
+        self.production_nav = nav_button("Production", "production")
+        self.work_nav = (self.materials_nav, self.machines_nav, self.production_nav)
+        for nav in self.work_nav:
+            nav.hide()
         self.settings_nav = nav_button("Settings", "settings")
         group = QButtonGroup(self)
-        for nav in (self.library_nav, self.collections_nav, self.inventory_nav, self.settings_nav):
+        for nav in (self.library_nav, self.collections_nav, self.inventory_nav, *self.work_nav, self.settings_nav):
             column.addWidget(nav)
             group.addButton(nav)
         self.library_nav.setChecked(True)
@@ -287,6 +302,11 @@ class MainWindow(QMainWindow):
         self.message.setText(message)
         self.message.show()
 
+    def _work(self, page: Materials | Machines | ProductionPanel) -> None:
+        if self.current:
+            self.surface.setCurrentWidget(page)
+            page.start(self.manager.catalog)
+
     def _inventory(self) -> None:
         if self.current:
             self.surface.setCurrentWidget(self.inventory)
@@ -328,6 +348,8 @@ class MainWindow(QMainWindow):
         self.library_nav.setEnabled(not busy)
         self.collections_nav.setEnabled(not busy)
         self.inventory_nav.setEnabled(not busy)
+        for nav in self.work_nav:
+            nav.setEnabled(not busy)
         self.details_nav.setEnabled(not busy)
         self.settings_nav.setEnabled(not busy)
         self.progress.setVisible(busy)
@@ -358,6 +380,10 @@ class MainWindow(QMainWindow):
             self.collections_nav.show()
             self.inventory_nav.show()
             self.inventory.detach()
+            for nav in self.work_nav:
+                nav.show()
+            for page in (self.materials, self.machines, self.production):
+                page.detach()
             self.details_nav.show()
             self._set_busy(False)
             self._library()

@@ -2,11 +2,11 @@
 
 ## Current handoff
 
-**MakerHub 0.5.5 · Phases 5 and 5.5 approved by the owner.** Start with [bulk import](README.md#review-bulk-import) or the [verification record](#2026-12-25--phase-55--regression-suite-and-walkthrough). D1–D9 approved. D10–D13 remain open, including the separate variants question.
+**Phase 6 is ready for owner review. Stop before Phase 7.** D10 is approved, including mL and L. [MAT-01, MACH-01 and PROD-01](prompts/06-production.md) are implemented in 0.6.0. [Test the resin workflow](README.md#review-production) with a new library or restore a verified backup beside the original. The current schema is `0005_production`.
 
-**Current state** · Windows 11, 199 tests passed with no skips. All 117 approved sample copies matched the manifest in a temporary library. The [three viewer findings](docs/VIEWER.md#phase-55--static-svg-and-file-workflow) are addressed. No pending validation operation or migration. No real library changes.
+**Verified state** · Windows **211 passed, 0 skipped** in 62.19s. See [final checks](#2026-12-25--phase-6--ready-for-owner-review). The last local commit is `4885467` for approved Phases 5 and 5.5. Phase 6 changes remain unstaged and uncommitted. No remote or publication. No real library was opened or upgraded.
 
-**Next action** · Record the approved local commit, then review [Phase 6](prompts/06-production.md) and present D10 before implementation. Stop before Phase 7. No remote or publication.
+**Next action** · Wait for owner review. Obtain explicit authorization before committing Phase 6 or starting Phase 7. D11–D13 remain open for their respective decisions. Proposed commit message is `feat: track material stock and reversible production jobs with frozen costs`.
 
 ## 2026-12-21 · Project intake
 
@@ -593,3 +593,75 @@ Suggested commit if later authorized · `feat: complete inventory, batch costing
 
 - The owner accepted both phases, authorized the local commit only, and requested [Phase 6](prompts/06-production.md) with a D10 recommendation before implementation. Stop before Phase 7.
 - Rechecked `git status --short --branch --untracked-files=all`, `git -c core.autocrlf=false diff --check`, `git diff --cached --stat`, `git log -2 --oneline` and `git remote -v`. The 54 approved paths matched the reviewed set. No staged work, private inputs or remotes. Updated handoff and approval status in README and the roadmap. The 199-test Windows result above applies to the unchanged application.
+
+## 2026-12-25 · Phase 6 · Planning and D10 recommendation
+
+- Staged only the 54 reviewed files. The first `git add` could not write the index, then the authorized retry succeeded. `git diff --cached --check` clean. `git commit -m "feat: add offline file previews and recoverable bulk product import"` succeeded as `4885467`. `git log -1 --oneline`, `git status --short --branch` and `git remote -v` confirmed a clean local master branch and no remote immediately after the commit.
+- Reread the project instructions, [prompt](prompts/06-production.md), handoff and specifications. Inspected quantities, history, immutable costing, the SQLite migration chain, package verification and navigation. The Phase 4 schema constrains posting types and unit dimensions. Extend them through a bundled upgrade, retain historical rows and test a populated prior library, backups and rollbacks.
+- Recommended D10 to the owner. Deduct actual inputs including waste, credit good units only, record all-reject costs with no unit cost, block location shortages, freeze history including revision and cost choices, correct jobs by one linked reversal, allow compatible conversions including mL and L. Later sales would snapshot effective costs at sale, cap returns with cumulative rounding, use transaction business dates and encode stable UUIDs in QR. No Phase 7 functionality in this milestone. No Phase 6 code changes yet.
+
+## 2026-12-25 · Phase 6 · Compatibility baseline
+
+- Recorded the [D10 recommendation](docs/DECISIONS.md#d10--production-and-historical-costs) with a 150 g worked example, pending owner choice. No schema, code, dependency or user data changes.
+- `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_workshop.py tests/test_upgrades.py tests/test_backups.py` · **37 passed in 5.93s** on Windows in temporary libraries, no skips. `git -c core.autocrlf=false diff --check` clean. Only this log and the decision note follow the approved commit.
+- Implementation sequence after D10 · extend the existing migration and package checks including 0.5.5 data. Add material profiles and their location history, machines, versioned recipes with pinned managed revisions, then jobs with confirmation, transactional completion, historical cost sheets and reversal. Connect the product and sidebar views, test conversions, all-reject output, shortage rollback, retries, correction and restore, and run the Windows suite. Stop for owner review before Phase 7.
+
+## 2026-12-25 · Phase 6 · D10 approved
+
+- Owner approved D10 including millilitres and litres for resin. Reread `AGENTS.md`, `prompts/06-production.md`, the progress log and project documentation. `git status --short --branch` showed only the planning entries since `4885467`. Recorded scope in the handoff, decisions, roadmap and requirements.
+- Next, migrate the old posting and unit constraints on the guarded copy, preserve historical records and cover earlier backups. No further milestone or commit authorized.
+
+## 2026-12-25 · Phase 6 · Upgrade and previous backups
+
+- Added `storage/migrations/versions/0005_production.py` and `tests/test_production_upgrade.py`. Updated database, library, catalog, backup, archive, inspection and unit code plus upgrade fixtures in `tests/test_libraries.py`, `tests/test_upgrades.py`, `tests/test_workshop.py` and the package version. On the upgrade copy, preserve historical rows while widening the two check constraints. Include mL and L. Restore old packages through verified private staging and compare references and old counts after migration.
+- `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_production_upgrade.py tests/test_upgrades.py tests/test_workshop.py -x` · **15 passed in 2.98s**. `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_production_upgrade.py tests/test_backups.py -x` · **25 passed in 4.87s**. Windows fixtures only. Earlier library retained its recovery snapshot, and the 0.5.5 package and source library remained unchanged after restore.
+- Next, implement profiles, material history, recipe versions, jobs and production-aware backup checks. No real library was opened.
+
+## 2026-12-25 · Phase 6 · Resources, recipes and job commands
+
+- Added `domain/production.py`, `services/production.py`, `storage/resources.py`, `storage/recipes.py` and `storage/production.py`. Updated session wiring, inventory, costing and Stock UI to protect job-owned movements. Reuse shared locations, currency, material labels, managed revisions, stock postings and immutable cost sheets. Versioned recipes and planned jobs precede completion. Reprice and recheck all balances under the writer lock. Completed records have a separate reversal path.
+- Changes saved for verification. No new test claims at this checkpoint. Next, exercise posting and correction boundaries, verify production history in backup inspection, then add UI. No Phase 7 work.
+
+## 2026-12-25 · Phase 6 · Transaction and backup validation
+
+- Updated `storage/inspection.py` and added `storage/production_checks.py` and `tests/test_production.py`. Check history, signed job movements, original and compensating lines, recipe ownership, actual steps, machine costs and material quantities against cost sheets. Permit zero-yield sheets only for the corresponding job. Old backups continue to use their original unit set.
+- `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_production.py tests/test_workshop.py tests/test_production_upgrade.py` · **15 passed in 2.34s**. `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_production.py tests/test_production_upgrade.py tests/test_backups.py -x` · **32 passed in 5.29s**. Includes forced final-write failure, stale quotes, cross-step shortages, retry after reopening, all rejects, blocked reversal, pinning and production backup round trip. Next, connect native screens and test user flows.
+
+## 2026-12-25 · Phase 6 · Native controls and end-to-end job test
+
+- Added `ui/resource_forms.py`, `ui/resources.py`, `ui/recipes.py`, `ui/job_forms.py`, `ui/production.py` and `tests/test_production_ui.py`. Updated the sidebar, icons, picker and product details. New Materials, Machines and Production pages share the library queue. Product Production tab has ordered steps, file revision pinning and job planning. Review the cost and stock effects before completing. The separate estimate action preserves manual and sale prices.
+- `$env:MAKERHUB_DESKTOP_TEST='1'; .\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_ui.py tests/test_workshop_ui.py tests/test_upgrades.py tests/test_mvp.py -x` · **17 passed in 12.81s**. `$env:MAKERHUB_DESKTOP_TEST='1'; .\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_production_ui.py -x` · **2 passed in 2.62s**. Native light and dark flows used 150 mL from 250 mL, recorded four good pieces and one reject, cost 116 CZK, verified Back/Cancel and reversal and switched libraries.
+- `$env:MAKERHUB_DESKTOP_TEST='1'; .\.venv\Scripts\python.exe -X utf8 .tools\phase6_desktop.py` · private visual check with generated fixtures at a 900 × 600 main window, **1 passed, 1 light-theme case intentionally deselected**. Reviewed material stock, job history and confirmation. No personal data or real libraries. Next, address issues from review and the full Windows run.
+
+## 2026-12-25 · Phase 6 · First complete Windows run
+
+- `$env:MAKERHUB_DESKTOP_TEST='1'; .\.venv\Scripts\python.exe -m pytest -q -rs --tb=short` · **210 passed in 67.86s**, no skips. All three Phase 6 requirements have passing coverage. Production changes remain local and uncommitted. Next, polish reversal review for longer jobs, check missing inputs and unit changes, complete documentation, then rerun the suite before owner review.
+
+## 2026-12-25 · Phase 6 · Confirmation and unit review
+
+- Updated `ui/job_forms.py`, `ui/production.py` and `ui/resource_forms.py` for a scrollable reversal review with date, required reason, balances and an estimate notice. Blank output fields now require explicit numbers. Compatible unit changes convert prices and thresholds exactly, with a warning for unrepresentable rates. Enforced whole pieces in new manual cost lines without rewriting old cost sheets. Updated `domain/production.py`, `domain/costing.py`, the recipe row annotation and both workflow tests.
+- `$env:MAKERHUB_DESKTOP_TEST='1'; .\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_production.py tests/test_production_ui.py tests/test_production_upgrade.py tests/test_workshop.py -x` · **19 passed in 6.34s**. Includes two locations, missing price after a later edit, cancelled reversal, changed balances between preview and reversal and L ↔ mL price conversion.
+- Refreshed the editable package locally using `$env:TMPDIR=(Resolve-Path .tools\build-temp).Path; .\.venv\Scripts\python.exe -m pip install --no-index --no-build-isolation --no-deps -e . -q; if ($LASTEXITCODE -eq 0) { .\.venv\Scripts\python.exe -m pip check; .\.venv\Scripts\python.exe -c "from importlib.metadata import version;print(version('makerhub'))" }` · **0.6.0**, no broken dependencies. Next, finish the upgrade, recovery and owner documentation, then verify the final diff and Windows behavior.
+
+## 2026-12-25 · Phase 6 · Upgrade and recovery review
+
+- Updated `README.md`, `docs/{REQUIREMENTS,ARCHITECTURE,ROADMAP,DECISIONS,SCHEMA,STORAGE,UI}.md` with the approved D10 behavior, schema, recovery limits, navigation and [a reproducible review](README.md#review-production). Tightened the database check for timed machine work and indexed production relationships in `0005_production.py`. The location warning now mentions planned jobs.
+- `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_production.py tests/test_production_upgrade.py tests/test_upgrades.py tests/test_backups.py -x` · **40 passed in 6.51s**. Includes upgraded stock and costs, original older package preserved, round-trip of active, reversed, all-reject and planned work, damaged history rejected.
+- No changes to personal data or previous migrations. Next, check the sidebar route and review all tracked and new changes, then run the native suite for handoff.
+
+## 2026-12-25 · Phase 6 · Sidebar and older packages
+
+- Reviewed the diff and fixed an older-package restore label that always said “Current schema”. `domain/backup.py`, `storage/backups.py` and `ui/recovery.py` now include migration work space in the displayed and checked totals, including same-drive safety copies. Updated the schema constants in catalog and library selection, schema cache and correction validation. Extended production tests for sidebar search by ID, an old backup with a managed file, restore confirmation and a new file revision after job planning.
+- `$env:MAKERHUB_DESKTOP_TEST='1'; .\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_production_ui.py tests/test_production_upgrade.py tests/test_mvp.py -x` · **7 passed in 10.26s**. `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_production.py tests/test_production_upgrade.py -x` · **10 passed in 2.63s**. The restored managed bytes match and the completed job still pins its original revision.
+- Final native regression run in progress. Review changes and update this handoff with the result. No commit for Phase 6 unless separately approved.
+
+## 2026-12-25 · Phase 6 · Ready for owner review
+
+- **MAT-01 met** · Material profiles reuse catalog names. Compatible measurement units, including mL and L, convert exactly. Movement history, thresholds, whole pieces, split locations and shortage checks passed. The example used 150 mL and left 100 mL. Reversal restored 250 mL.
+- **MACH-01 met** · Offline machine profiles support technology, model, nominal power, hourly wear, included or separate electricity, notes, archive and restore. Saved jobs retain their cost inputs after later changes.
+- **PROD-01 met** · Tested versioned multi-step recipes, pinned managed revisions, actual times, settings, locations, output and consumption. Tested shortage and forced transaction rollback, matching retries across restart, stale previews, missing prices, all rejects, blocked individual corrections and one linked full reversal. Four good pieces and one reject cost 116 CZK for the resin example, or 29 CZK per good piece.
+- **Final Windows verification** · `$env:MAKERHUB_DESKTOP_TEST='1'; .\.venv\Scripts\python.exe -m pytest -q -rs --tb=short` · **211 passed in 62.19s**, zero skipped. `.\.venv\Scripts\python.exe -m compileall -q src tests` · successful. Tests used temporary data, including an older library and a package with a managed revision. No personal libraries or desktop examples used.
+- **Review** · Reviewed `git -c core.autocrlf=false diff --stat`, `git -c core.autocrlf=false diff -U0 -- src tests pyproject.toml`, documentation and all 15 new files. `git -c core.autocrlf=false diff --check` and `git -c core.autocrlf=false diff --no-index --check -- /dev/null <file>` for each new file found no whitespace issues. Local document references checked against `git ls-files --cached --others --exclude-standard` and Markdown headings. `git check-ignore .tools/phase6_desktop.py .tools/phase6-check/Materials.png` confirmed private diagnostics excluded. `git status --short --branch --untracked-files=all`, `git diff --cached --stat`, `git remote -v` and `git log -2 --oneline` confirmed 31 modified files and 15 new ones, no staged changes, no remote and HEAD `4885467`.
+- **Implementation choices** · Recipe amounts scale per planned piece. Step time applies to the batch. The saved plan fixes date, quantity, destination and recipe version. There is no plan deletion or cancellation workflow. Backing out before completion leaves the job planned with no stock effects. Reversal preserves an explicitly adopted estimate. Select a different estimate or change Costs separately. The recipe archive field from the initial schema proposal was omitted. Every saved version remains available. No change to the approved stack or Phase 6 acceptance criteria.
+- **Limits** · No open blocker. Physical power loss, a manual Narrator or high contrast review and the full Windows scaling matrix were not exercised. Use a disposable library for review. Keep a separate verified copy before any real upgrade. A recovery database snapshot alone cannot restore managed file bytes.
+- **Stopped for review.** No Phase 7 implementation, Git commit for Phase 6, push or deployment.
