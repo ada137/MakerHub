@@ -12,9 +12,12 @@ from typing import BinaryIO
 from uuid import uuid4
 
 from makerhub.domain.assets import Meter
-from makerhub.domain.backup import HEAD, MVP, PAYLOAD_LIMIT, RESERVE, Package, Receipt, RestorePlan, Summary
+from makerhub.domain.backup import (
+    HEAD, MVP, PAYLOAD_LIMIT, RESERVE, InsufficientSpace, Package, Receipt, RestorePlan, Summary,
+)
 from makerhub.domain.catalog import CatalogError, key
 from makerhub.domain.models import Library, LibraryError, Problem, Theme
+from makerhub.domain.schedules import Copy, Identity
 from makerhub.integrations.publication import discard, locked_file, publish_directory, rename
 from makerhub.integrations.windows import LocalFolders, hold_directory, hold_input, regular_file, validate_name
 from makerhub.storage import archive
@@ -28,9 +31,18 @@ def directory_id(path: Path) -> tuple[int, int]:
     return info.st_dev, info.st_ino
 
 
+def package_hash(stream: BinaryIO, meter: Meter) -> str:
+    stream.seek(0)
+    digest = hashlib.sha256()
+    while block := stream.read(1024 * 1024):
+        digest.update(block)
+        meter.tick()
+    return digest.hexdigest()
+
+
 def _space(path: Path, size: int) -> None:
     if shutil.disk_usage(path).free < size:
-        raise CatalogError(f"Insufficient space on {path.drive}. Allow at least {size:,} free bytes.")
+        raise InsufficientSpace(f"Insufficient space on {path.drive}. Allow at least {size:,} free bytes.")
 
 
 def _new(path: Path) -> None:
@@ -76,7 +88,7 @@ class Backups:
         return Summary(library, contents, total + overhead)
 
     @contextmanager
-    def _destination(self, path: Path) -> Iterator[Path]:
+    def destination(self, path: Path) -> Iterator[Path]:
         self.folders.check_destination(path)
         with self.folders.transfer(path) as folder:
             self.folders.check_destination(folder)
@@ -118,12 +130,17 @@ class Backups:
             return False
 
     def create(self, summary: Summary, folder: Path, theme: Theme, meter: Meter, *,
-               safety_id: tuple[int, int] | None = None) -> Receipt:
+               safety_id: Identity | None = None, automatic_id: Identity | None = None) -> Receipt:
+        if safety_id and automatic_id:
+            raise CatalogError("Choose one backup type.")
         root = summary.library.location.root
         uid = summary.library.location.library_id
-        kind = "safety" if safety_id else "manual"
+        kind = "automatic" if automatic_id else "safety" if safety_id else "manual"
+        proof = None
         size = (root / DATABASE).stat().st_size
-        with self._destination(folder) as destination, self._private(size * 2) as work:
+        with self.destination(folder) as destination, self._private(size * 2) as work:
+            if automatic_id and directory_id(destination) != automatic_id:
+                raise CatalogError("The automatic backup folder changed.")
             if safety_id and directory_id(destination) != safety_id:
                 raise CatalogError("The safety destination changed. Review it again.")
             _space(destination, summary.required)
@@ -140,16 +157,21 @@ class Backups:
                 try:
                     token = archive.write(handle, root, snapshot, uid, contents, theme, kind, meter)
                     verified = archive.verify(handle, work, meter)
-                    require(verified.backup_id == token and verified.contents == contents)
+                    require(verified.backup_id == token and verified.contents == contents
+                            and verified.kind == kind and verified.library_id == uid)
                     stamp = verified.created[:19].replace(":", "").replace("-", "")
                     target = destination / f"MakerHub-{kind}-{stamp}Z-{token}.mhbackup"
                     meter.tick()
+                    if automatic_id:
+                        info = partial.lstat()
+                        proof = Copy(target.name, (info.st_dev, info.st_ino), info.st_size,
+                                     package_hash(handle, meter))
                     rename(handle, target)
                 except Exception:
                     discard(handle)
                     raise
-            recorded = self._record(summary, verified) if not safety_id else False
-            return Receipt(target, verified.created, recorded)
+            recorded = kind == "manual" and self._record(summary, verified)
+            return Receipt(target, verified.created, recorded, proof)
 
     def preview(self, path: Path, meter: Meter) -> Package:
         with self._source(path) as stream:
@@ -171,7 +193,7 @@ class Backups:
             if current:
                 if safety is None:
                     raise CatalogError("Choose a destination for the required safety backup.")
-                with self._destination(safety) as folder:
+                with self.destination(safety) as folder:
                     safety = folder
                     safety_id = directory_id(folder)
                     same_drive = package.restore_space if base.drive == folder.drive else 0

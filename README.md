@@ -1,6 +1,6 @@
 # MakerHub
 
-MakerHub 0.8.0 is an offline Windows desktop app for managing a manufacturing library. **Phase 8 is ready for review.** Start with [Dashboard and Reports](#review-reports). Earlier walkthroughs cover [sales, returns and labels](#review-sales-and-labels), [production](#review-production), [bulk import](#review-bulk-import), [file previews](#review-file-previews), [the MVP](#review-the-mvp), [file management](#review-file-management) and [the catalog](#review-the-catalog).
+MakerHub 0.9.0 is an offline Windows desktop app for managing a manufacturing library. **Phase 9 is ready for review.** Start with [automatic backups](#review-automatic-backups). Earlier walkthroughs cover [Dashboard and Reports](#review-reports), [sales, returns and labels](#review-sales-and-labels), [production](#review-production), [bulk import](#review-bulk-import), [file previews](#review-file-previews), [the MVP](#review-the-mvp), [file management](#review-file-management) and [the catalog](#review-the-catalog).
 
 ## Run the prepared workspace
 
@@ -20,6 +20,24 @@ $profileFolder = [System.IO.Directory]::CreateTempSubdirectory("makerhub-review-
 ```
 
 Reuse the same profile to check restart behavior. A profile holds preferences separately from the library. Keep test libraries in a different temporary folder. If an open fails, preserve the folder and choose another. Never delete a lock file to force access. A closed library can retain its lock file.
+
+## Review automatic backups
+
+Phase 8 libraries open without a database upgrade. Automatic backups start **off**. Use a disposable library for your first test.
+
+1. Open **Settings → Automatic backups → Set up…**. Choose a private local parent folder outside libraries and sync folders, preferably on another drive. MakerHub shows the new subfolder with the library name and a unique suffix. Check both the path and the estimated space.
+2. Keep the suggested **18:00** local time and **7** copies, or change them. For a quick test, set the time two minutes ahead and **Keep** to **2**. Choose **Enable backups**. Return to Library and leave it open with no dialog active. The app checks about every 15 seconds and shows progress while creating and verifying the backup.
+3. Check **Last attempt** and **Last verified** under Settings. Choose **Run now** twice. With a limit of two, only the newest two verified automatic packages should remain in that test folder. **Back up now…** under **Backup and restore** creates an independent manual copy. Manual and restore safety copies are always excluded from automatic cleanup.
+4. To check a missed time, schedule a future run, close MakerHub before it is due and reopen that library afterward. Expect one catch-up. To check failure handling, rename the disposable backup folder while idle and choose **Run now**. The warning should keep the prior verification time. Restore the original folder name and choose **Retry now**.
+5. To test recovery, use **Settings → Restore…** with a trusted automatic `.mhbackup` file. Follow the [restore steps](#backup-and-restore), choose a new folder and save the required safety copy. The restored library starts with scheduling off. Use **Turn off** in the original library when your test is over.
+
+### What the schedule does
+
+- A daily run needs MakerHub running with that library open. There is no Windows background service. An overdue run waits for other operations and dialogs to finish. A missed period results in a single catch-up. After a failed attempt, retry explicitly or wait for the next daily time.
+- Each backup is a **full, unencrypted copy** with business data, file paths, the portable theme and all managed originals and revisions. Back up linked files separately. Allow room for the retained copies, one additional full copy and temporary verification space. The estimate changes as your library grows.
+- **Edit schedule…** changes the time or retention (1–365 copies). Reducing the limit takes effect after a new successful backup. Choosing a new destination starts a fresh folder and leaves the previous one intact. Turning off scheduling preserves files.
+- Keep the original folder and its ownership marker together. A missing, changed or replaced folder stops scheduled writes. Reconnect it or select a new destination. A cleanup warning means older copies were preserved when ownership could not be established. Check available space before the next backup.
+- Schedules belong to the local profile and the specific library folder. Moving, copying or restoring a library requires a new opt-in. Use MakerHub 0.9.0 or later to restore the new automatic package type.
 
 ## Review reports
 
@@ -224,6 +242,7 @@ Run `.\.venv\Scripts\python.exe -m pytest -q -s tests/benchmark_backup.py` for a
 | Phase 6 materials, machines, jobs and reversals | [Production](docs/REQUIREMENTS.md#production) · [Development prompt](prompts/06-production.md) |
 | Phase 7 sales, returns and labels | [Workflow](docs/UI.md#sales-and-labels) · [Development prompt](prompts/07-sales-labels.md) |
 | Phase 8 dashboard, reports and exports | [Workflow](docs/UI.md#dashboard-and-reports) · [Development prompt](prompts/08-reports.md) |
+| Phase 9 automatic backups | [Workflow](docs/UI.md#automatic-backups) · [Development prompt](prompts/09-automatic-backup.md) |
 | Risks, acceptance checks and order of work | [Roadmap](docs/ROADMAP.md) |
 
 Use [the progress log](PROGRESS.md) and [agent instructions](AGENTS.md) at the start of every session. Follow one numbered prompt per approved phase, beginning with [planning](prompts/00-planning.md). After an interruption use [the resume prompt](prompts/RESUME.md). Keep libraries, backups and private data outside the repository.

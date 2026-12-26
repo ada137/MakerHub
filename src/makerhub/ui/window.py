@@ -11,7 +11,9 @@ from PySide6.QtWidgets import (
 from makerhub.domain.backup import Restored
 from makerhub.domain.models import Library, LibraryError, Problem, Theme, UpgradeRequired
 from makerhub.services.library import LibraryManager, Request, UserSettings
+from makerhub.services.automatic import AutomaticBackups
 from makerhub.services.backups import Recovery
+from makerhub.ui.automatic import AutomaticPanel
 from makerhub.ui.recovery import RecoveryPanel
 from makerhub.domain.catalog import CatalogError
 from makerhub.ui.browser import Browser
@@ -49,7 +51,8 @@ class Activation(QRunnable):
 
 class MainWindow(QMainWindow):
     def __init__(self, app: QApplication, manager: LibraryManager, profile: UserSettings,
-                 accent: QColor, recovery: Recovery, *, logging_available: bool = True) -> None:
+                 accent: QColor, recovery: Recovery, automatic: AutomaticBackups, *,
+                 logging_available: bool = True) -> None:
         super().__init__()
         self.app = app
         self.manager = manager
@@ -68,7 +71,7 @@ class MainWindow(QMainWindow):
         self.results.finished.connect(self._finished, Qt.ConnectionType.QueuedConnection)
         self.setWindowTitle("MakerHub")
         self.setMinimumSize(720, 440)
-        self._build(recovery)
+        self._build(recovery, automatic)
         self._restore_geometry()
         self._apply_theme()
         self.app.styleHints().colorSchemeChanged.connect(self._system_changed)
@@ -81,14 +84,14 @@ class MainWindow(QMainWindow):
         else:
             self.chooser.create.setFocus()
 
-    def _build(self, recovery: Recovery) -> None:
+    def _build(self, recovery: Recovery, automatic: AutomaticBackups) -> None:
         base = QWidget()
         self.setCentralWidget(base)
         row = QHBoxLayout(base)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(0)
         row.addWidget(self._sidebar())
-        scroll = QScrollArea()
+        scroll = self.scroller = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         canvas = QWidget()
@@ -127,6 +130,9 @@ class MainWindow(QMainWindow):
         self.browser = Browser(self.jobs)
         self.surface.addWidget(self.browser)
         self.recovery = RecoveryPanel(self.jobs, recovery, lambda: self.prefs, self.browser.flush)
+        self.automatic = AutomaticPanel(automatic, self.jobs, lambda: self.prefs.theme,
+                                        self.browser.flush, lambda: self.busy or self._closed)
+        self.settings.layout().addWidget(self.automatic)
         self.settings.layout().addWidget(self.recovery)
         self.recovery.switched.connect(self._restored)
         self.inventory = Inventory(self.jobs)
@@ -153,6 +159,17 @@ class MainWindow(QMainWindow):
         self.warning = label("", "notice", wrap=True)
         self.warning.setContentsMargins(23, 12, 23, 0)
         workspace.addWidget(self.warning)
+        self.backup_alert = QWidget()
+        alert = QHBoxLayout(self.backup_alert)
+        alert.setContentsMargins(23, 12, 23, 0)
+        self.backup_notice = label("", "notice", wrap=True)
+        self.review_backups = button("Review backups")
+        self.review_backups.clicked.connect(self._review_backups)
+        alert.addWidget(self.backup_notice, 1)
+        alert.addWidget(self.review_backups)
+        self.backup_alert.hide()
+        self.automatic.notice.connect(self._backup_notice)
+        workspace.addWidget(self.backup_alert)
         workspace.addWidget(self.surface, 1)
         row.addLayout(workspace, 1)
         self.retry.clicked.connect(self._retry)
@@ -264,6 +281,7 @@ class MainWindow(QMainWindow):
         self.message.hide()
         self.retry.hide()
         self.pages.setCurrentWidget(page)
+        self.scroller.verticalScrollBar().setValue(0)
 
     def _choose(self) -> None:
         self.chooser.cancel.setVisible(self.current is not None)
@@ -289,6 +307,14 @@ class MainWindow(QMainWindow):
     def _details(self) -> None:
         self._show(self.details)
         self.details.switch.setFocus()
+
+    def _backup_notice(self, message: str) -> None:
+        self.backup_notice.setText(message)
+        self.backup_alert.setVisible(bool(message))
+
+    def _review_backups(self) -> None:
+        self.settings_nav.click()
+        QTimer.singleShot(0, self, lambda: self.scroller.ensureWidgetVisible(self.automatic))
 
     def _settings(self) -> None:
         self._show(self.settings)
@@ -367,6 +393,7 @@ class MainWindow(QMainWindow):
             nav.setEnabled(not busy)
         self.details_nav.setEnabled(not busy)
         self.settings_nav.setEnabled(not busy)
+        self.review_backups.setEnabled(not busy)
         self.progress.setVisible(busy)
         self.status.setText("Checking library…" if busy else
                             ("Library open" if self.current else "No library open"))
@@ -395,6 +422,7 @@ class MainWindow(QMainWindow):
             self.collections_nav.show()
             self.inventory_nav.show()
             self.inventory.detach()
+            self.automatic.attach()
             for nav in self.work_nav:
                 nav.show()
             for page in self.work_pages:
@@ -446,6 +474,7 @@ class MainWindow(QMainWindow):
             self._closed = True
             self.browser.flush()
             self.browser.detach()
+            self.automatic.timer.stop()
             self.dashboard.detach()
             self.reports.detach()
             self.pool.waitForDone()

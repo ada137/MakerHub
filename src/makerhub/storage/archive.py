@@ -180,7 +180,7 @@ def verify(handle: BinaryIO, work: Path, meter: Meter, *, restore: bool = False)
         uid = UUID(hex=identity(record["library_uuid"]))
         token = identity(record["backup_uuid"])
         kind, created, version = record["kind"], record["created_utc"], record["app_version"]
-        require(kind in ("manual", "safety") and record["revision"] in SUPPORTED)
+        require(kind in ("manual", "safety", "automatic") and record["revision"] in SUPPORTED)
         revision = record["revision"]
         require(datetime.fromisoformat(created).tzinfo == timezone.utc)
         require(bool(re.fullmatch(r"[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}", version)))

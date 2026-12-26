@@ -1,6 +1,6 @@
 # Roadmap and acceptance
 
-**Status** · The owner approved Phases 1–7 including 5.5 and [D1–D10](DECISIONS.md). Phase 8 is ready for owner review. Try [Dashboard and Reports](../README.md#review-reports) and check [Windows test results and limitations](../PROGRESS.md). D11–D13 remain open. Stop before Phase 9.
+**Status** · The owner approved Phases 1–8 including 5.5 and [D1–D11](DECISIONS.md). Phase 8 was committed locally as `825f2d6`. Phase 9 is ready for owner review. Try [automatic backups](../README.md#review-automatic-backups) and check the [Windows results and limitations](../PROGRESS.md). D12 and D13 remain open. Stop before Phase 10.
 
 The numbered prompts remain the work orders. The following acceptance plan is proposed for approval. Start only the phase the owner authorizes, update [progress](../PROGRESS.md) at meaningful checkpoints, report evidence and deviations, then stop. No deployment, publishing or commits are implied.
 

@@ -1,6 +1,6 @@
 # Architecture
 
-The [owner approved D1–D10](DECISIONS.md) and the scope through reporting. Later phases require separate approval. Build a single offline Windows application. Use one process for the shell, a local SQLite database for searchable records and ordinary files for large immutable originals. Keep a separate process as an option for risky native preview work. A background service, browser runtime and database server would add installation and recovery work without a multi-user requirement.
+The [owner approved D1–D11](DECISIONS.md) and the scope through automatic backups. Later phases require separate approval. Build a single offline Windows application. Use one process for the shell, a local SQLite database for searchable records and ordinary files for large immutable originals. Keep a separate process as an option for risky native preview work. A background service, browser runtime and database server would add installation and recovery work without a multi-user requirement.
 
 ## Boundaries
 
@@ -100,6 +100,12 @@ The shared library queue runs [production commands](../src/makerhub/services/pro
 - [Event queries](../src/makerhub/storage/report_events.py) preserve the grain of each ledger. [Report values](../src/makerhub/domain/reports.py) accumulate signed integer amounts, group by date and unit, then convert to decimal values for presentation. Unknown costs are tracked against the original job or sale line. This keeps the report consistent with the receipt even for a fully refunded line with missing cost.
 - [Qt tables](../src/makerhub/ui/report_views.py) retrieve cells on demand from an immutable snapshot. The displayed table is also the export input. Each detail row stays in memory until the snapshot is released. Daily totals retain groups instead of all detail rows. For unusually long histories, narrow the dates or use daily totals. See the [synthetic measurement](../tests/benchmark_reports.py).
 - [Report encoders](../src/makerhub/integrations/report_export.py) use the standard csv writer and lazy-load openpyxl 3.1.5 for a write-only XLSX worksheet. Both openpyxl and et-xmlfile 2.0.0 are MIT-licensed and pinned by wheel hash. The compressed workbook is buffered in memory. MakerHub does not read user spreadsheets or require Office. [Storage](STORAGE.md#phase-8--report-exports) describes file safety and Excel limits.
+
+## Phase 9 automatic backups
+
+- The [Settings panel](../src/makerhub/ui/automatic.py) checks for overdue work after activation and polls the local clock about every 15 seconds while enabled. Defer during dialogs and other commands. Run on the same single library queue as manual backup, imports, switching and restore. There is no separate process or operating-system task.
+- The [daily policy](../src/makerhub/domain/schedules.py) compares local calendar dates. Handle the most recent due date once, including a spring clock jump or long sleep. A date already handled stays handled if the clock moves back. Enabling starts at the next local time. Re-enabling skips disabled days.
+- The [scheduler](../src/makerhub/services/automatic.py) records a claim before creating a full backup. A failure prompts explicit retry or the next daily run. A forced run after the scheduled time covers that slot. A forced run before the scheduled time leaves it due later. A verified receipt is persisted separately before retention. The [storage rules](STORAGE.md#phase-9--automatic-backup) implement [D11](DECISIONS.md#d11--automatic-backups) without a library migration or new runtime dependency.
 
 ## Consistency, responsiveness and diagnostics
 

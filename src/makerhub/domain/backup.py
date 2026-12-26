@@ -4,9 +4,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from uuid import UUID
 
+from makerhub.domain.catalog import CatalogError
 from makerhub.domain.models import Library, Theme
+from makerhub.domain.schedules import Copy
 
-VERSION = "0.8.0"
+VERSION = "0.9.0"
 MVP = "0004_mvp"
 PRODUCTION = "0005_production"
 HEAD = "0006_sales"
@@ -15,6 +17,10 @@ MANIFEST_LIMIT = 64 * 1024**2
 ENTRY_LIMIT = 250_000
 PAYLOAD_LIMIT = 1024**4
 RESERVE = 8 * 1024**2
+
+
+class InsufficientSpace(CatalogError):
+    """The preflight space check failed before publication."""
 
 
 @dataclass(frozen=True, order=True)
@@ -74,6 +80,7 @@ class Receipt:
     path: Path
     created: str
     recorded: bool
+    automatic: Copy | None = None
 
 
 @dataclass(frozen=True)

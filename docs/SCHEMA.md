@@ -1,6 +1,6 @@
 # Relational design for review
 
-The [base migration](../src/makerhub/storage/migrations/versions/0001_library.py) implements the two Phase 1 tables through Alembic. The [catalog migration](../src/makerhub/storage/migrations/versions/0002_catalog.py) implements the Phase 2 tables, indexes and identity triggers. The [file migration](../src/makerhub/storage/migrations/versions/0003_files.py) adds the three Phase 3 tables and their guards. The [MVP migration](../src/makerhub/storage/migrations/versions/0004_mvp.py) adds stock, costing and two sort choices. The [production migration](../src/makerhub/storage/migrations/versions/0005_production.py) adds material stock, machine profiles, recipes, job postings and volume units. The [sales migration](../src/makerhub/storage/migrations/versions/0006_sales.py) adds sales, returns and label presets. Phase 8 reads that schema unchanged. Create only the tables for the approved phase. [Decisions D2 and D5–D11](DECISIONS.md) govern the model. The [examples](REQUIREMENTS.md) are transaction-level acceptance cases.
+The [base migration](../src/makerhub/storage/migrations/versions/0001_library.py) implements the two Phase 1 tables through Alembic. The [catalog migration](../src/makerhub/storage/migrations/versions/0002_catalog.py) implements the Phase 2 tables, indexes and identity triggers. The [file migration](../src/makerhub/storage/migrations/versions/0003_files.py) adds the three Phase 3 tables and their guards. The [MVP migration](../src/makerhub/storage/migrations/versions/0004_mvp.py) adds stock, costing and two sort choices. The [production migration](../src/makerhub/storage/migrations/versions/0005_production.py) adds material stock, machine profiles, recipes, job postings and volume units. The [sales migration](../src/makerhub/storage/migrations/versions/0006_sales.py) adds sales, returns and label presets. Phases 8 and 9 use that schema unchanged. Create only the tables for the approved phase. [Decisions D2 and D5–D11](DECISIONS.md) govern the model. The [examples](REQUIREMENTS.md) are transaction-level acceptance cases.
 
 ## Reading the field lists
 
@@ -122,8 +122,12 @@ Every line references the matching stock posting, product, location, sign and qu
 - Count one completion or reversal per job. Read the saved batch cost and sum step durations separately. Join each reversed consumption movement to its original to identify the step. Include standalone use in consumption and keep receipts and adjustments in the movement report.
 - Join one movement per sale or return line. Use its saved name, original cost basis and actual discount or linked refund. Subtract the refund on the return day. A manual stock sale has no related revenue. Keep posting IDs in detailed results for reconciliation. See [report requirements](REQUIREMENTS.md#dashboard-and-reports).
 
-## Phases 9–10 · Schedules and release
+## Phase 9 · Local automatic backup records
+
+- The [profile record](../src/makerhub/storage/schedule_records.py) key includes the profile path and physical identity, library UUID, library root path and physical identity. Store the enabled flag, local time, retention count, handled date, offset-aware attempt and verification timestamps, issue code, parent and child identities, and unique token. A new copy or restored library needs a new opt-in.
+- Derive the inventory only from verified creations. Each entry contains an automatic filename, file identity, size and whole-package hash. Store the ownership marker separately in the confirmed subfolder. Neither record enters a library database or portable package. See [storage](STORAGE.md#phase-9--automatic-backup).
+
+## Phase 10 · Release
 
 - Inspect representative query plans before adding indexes.
-- Store automatic scheduling in machine settings keyed by library UUID and the verified volume and root directory identities, using a destination token, enabled flag, local time, retention count, last attempt, last verified success and error code. Do not let a restored database schedule writes or deletions. The backup ownership record is external.
 - [Alembic batch migrations](https://alembic.sqlalchemy.org/en/latest/batch.html) can rebuild SQLite tables. Review generated changes, preserve named checks, indexes, foreign keys and guards, and validate both data and constraint failures on a copy. Handle dependent tables together. Never silently disable live constraints or stamp an unknown schema. A supported upgrade chain must pass from every released revision to the current head.

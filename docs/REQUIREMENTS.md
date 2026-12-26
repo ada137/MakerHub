@@ -1,5 +1,5 @@
 # MakerHub — Product specification
-The owner approved [D1–D10 and the Phase 8 scope](DECISIONS.md). Later milestones remain proposals. All UI and project documentation in English.
+The owner approved [D1–D11 and the Phase 9 scope](DECISIONS.md). Later milestones remain proposals. All UI and project documentation in English.
 
 ## Product and scope
 Local-first, offline, single-user Windows desktop application for digital manufacturing assets and physical inventory. Support 3D printing, laser engraving, laser cutting, CNC and user-defined technologies; a product may use several technologies. No accounts, mandatory cloud, machine control, scraping or marketplace integration. MVP includes catalog, file management, basic stock, costs and manual backup. Later milestones deliver all advanced features below.
@@ -29,7 +29,7 @@ Local-first, offline, single-user Windows desktop application for digital manufa
 | LABEL-01 | QR encodes stable MakerHub product ID, not absolute paths; print/export labels with product name, ID, optional price; configurable dimensions, preview and PDF. Lookup by pasted/scanned ID. | 7 |
 | REPORT-01 | Dashboard with counts, low stock, recent activity; reports for stock, production, material use, revenue and estimated margins; date filters; CSV UTF-8 and XLSX export with units/currency, no formula injection. | 8 |
 | BACK-01 | Manual consistent backup and validated restore of database, managed assets and settings; external files excluded and clearly listed; restore preview and safety backup; no destructive overwrite without confirmation. | MVP |
-| BACK-02 | Configurable automatic backups while app is running, retention and destination, last-success status and error reporting; no deletion outside owned backup directory. | Later |
+| BACK-02 | Configurable automatic backups while app is running, retention and destination, last-success status and error reporting; no deletion outside owned backup directory. | 9 |
 
 ## Bulk import
 
@@ -76,6 +76,12 @@ Advanced product variants are [D13](DECISIONS.md), outside this phase. Folder gr
 - Offer individual entries and daily totals for a selected inclusive range of business dates. Use each sale, return and correction on its own date. Separate units and keep the library currency and precision. No implied conversion between weight, volume, area and count. Revenue includes discounts and exact refunds. Calculate estimated margin from saved cost. Offset unknowns only when the corresponding quantity on the original line or job nets to zero within the group.
 - Export the displayed rows to a new local UTF-8 CSV or XLSX file. Keep unknowns explicit, money and quantities signed and text inert, including formula-like input after whitespace. Preserve significant digits and flag incompatible Excel limits. See the [walkthrough](../README.md#review-reports).
 
+## Automatic backups
+
+- **BACK-02** · Start off for every library. In Settings, show the owner the chosen local folder, daily local time and number of verified automatic backups to retain before enabling. Suggest 18:00 and seven copies. Only run with that library open. Catch up once after missed days, startup or resume. Avoid duplicate runs on clock changes.
+- Use the existing verified full backup and restore workflow. Record the last attempt and last verified success independently. Show failures and offer a retry. A failure must preserve previous backups. Only after a verified success may retention remove unchanged automatic packages proven to belong to that setup. Never remove other files. Disabling or changing the destination leaves existing packages intact.
+- Keep scheduling and ownership data outside portable backups. A new copy or restored library starts with scheduling disabled even if its UUID matches. See [D11](DECISIONS.md#d11--automatic-backups).
+
 ## UX
 Sidebar: Dashboard, Library, Collections, Production, Inventory, Materials, Machines, Sales, Reports, Settings. Hide unfinished modules or clearly mark unavailable; no fake controls. Library toolbar: search, filters, sort, add, import, grid/table toggle. Cards show cover, name, technology, stock and unit cost. Detail tabs: Overview, Files, Images, Stock, Costs, Production, Sales (as available). Keyboard navigation, accessible labels, visible focus, high-DPI support, resizable window, readable contrast. Light/Dark/System themes via shared design tokens. Confirm destructive actions, show progress for long jobs, allow cancellation where safe. User photos are local imports, not uploads to a server.
 
@@ -90,7 +96,7 @@ A clean Windows installation launches offline. User can create a product, import
 
 ## Phase 0 clarifications for owner review
 
-The baseline above remains intact. The owner approved the catalog, file, stock, cost and recovery rules in [D5–D8](DECISIONS.md). [D9](VIEWER.md) approves the Phase 5 viewer and static 3MF previews. D10 approves production including mL and L for resin. D11–D13 remain open. See [field definitions](SCHEMA.md), [recovery rules](STORAGE.md), [wireframes](UI.md) and [phase acceptance](ROADMAP.md).
+The baseline above remains intact. The owner approved the catalog, file, stock, cost and recovery rules in [D5–D8](DECISIONS.md). [D9](VIEWER.md) approves the Phase 5 viewer and static 3MF previews. D10 approves production including mL and L for resin. D11 approves automatic backups while MakerHub is running. D12 and D13 remain open. See [field definitions](SCHEMA.md), [recovery rules](STORAGE.md), [wireframes](UI.md) and [phase acceptance](ROADMAP.md).
 
 ### Finding the right product · approved D5 catalog behavior
 

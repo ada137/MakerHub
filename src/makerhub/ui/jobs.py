@@ -107,6 +107,10 @@ class Jobs(QObject):
     def _receive(self, token: int, result: Any, error: str) -> None:
         self._callbacks.pop(token)(result, error)
 
+    @property
+    def pending(self) -> bool:
+        return bool(self._callbacks)
+
     def interrupt_previews(self) -> None:
         for stop in self._previews:
             stop.set()

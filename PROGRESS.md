@@ -2,11 +2,11 @@
 
 ## Current handoff
 
-**Phase 8 ready for owner review.** MakerHub 0.8.0 implements [REPORT-01](prompts/08-reports.md) under D10. Start with the [Dashboard and Reports walkthrough](README.md#review-reports). The Phase 7 database stays at `0006_sales`. No migration is needed from 0.7.0.
+**Phase 9 ready for owner review.** MakerHub 0.9.0 implements [BACK-02](prompts/09-automatic-backup.md) under [approved D11](docs/DECISIONS.md#d11--automatic-backups). Start with the [automatic backup walkthrough](README.md#review-automatic-backups). Scheduling starts off for each library. No database upgrade from Phase 8, no added dependency and no real library or schedule touched.
 
-**Verification** · 242 Windows tests passed with no skips, plus the separate synthetic report benchmark. Local commit `84163cf` records the approved Phase 7 work. Phase 8 remains unstaged and uncommitted. No Git remote or publication. All data for this phase came from isolated fixtures.
+**Verification** · 270 Windows tests passed with no skips. Local commit `825f2d6` records Phase 8. Phase 9 remains unstaged and uncommitted. No Git remote or publication.
 
-**Next action** · Stop and wait for owner review. Commit Phase 8 only if authorized. Phase 9 has not started. D11 remains open for scheduled backups. D12 and D13 remain separate decisions.
+**Next action** · Wait for owner review before Phase 10. Only commit Phase 9 if authorized. D12 is open for distribution. D13 remains a separate decision about variants.
 
 ## 2026-12-21 · Project intake
 
@@ -766,3 +766,52 @@ Suggested commit if later authorized · `feat: complete inventory, batch costing
 - **Repository** · `git -c core.autocrlf=false diff --check` and `git -c core.autocrlf=false diff --no-index --check -- /dev/null <file>` passed for tracked changes and all 11 new files. `git status --short --branch --untracked-files=all`, `git diff --cached --stat`, `git remote -v` and `git log -2 --oneline` show 20 modified and 11 new paths on master, no staged changes, no remote and HEAD `84163cf`. Proposed Phase 8 commit once approved · `feat: add workshop dashboard and ledger reports with safe CSV and Excel exports`.
 - **Review choices and limits** · Library remains the landing page. Recent activity covers 12 postings. Current stock includes archived balances while alerts exclude archives. Use movements for date ranges. Export captures the visible report including offscreen columns. Excel uses LF line breaks and literal text beyond 15 numeric digits. Large detail views and compressed workbooks need memory. The native tests used temporary libraries, controlled Save destinations and programmatic CSV and XLSX readback. Desktop Excel, a real user library, Narrator and the full Windows scaling matrix were not exercised.
 - **Stopped before Phase 9.** No Phase 8 commit or scheduled backup work.
+
+## 2026-12-26 · Phase 9 · Phase 8 commit and D11 proposal
+
+- Reviewed the instructions, refreshed README, PROGRESS, docs and prompts including [09-automatic-backup.md](prompts/09-automatic-backup.md). All 31 changed paths matched the reviewed Phase 8 content. `git -c core.autocrlf=false diff --stat`, `git -c core.autocrlf=false diff --check` and the untracked-file whitespace checks were clean. The first `git add -- <31 approved paths>` could not write the Git index. The permitted retry staged those paths only. `git diff --cached --check` passed and `git diff --cached --name-only` matched. `git commit -m "feat: add workshop dashboard and ledger reports with safe CSV and Excel exports"` created **825f2d6**. `git status --short --branch`, `git log -1 --oneline` and `git remote -v` confirmed a clean master and no remote.
+- Presented D11 for owner approval before modifying code. Recommend initially disabled per library, opt in with a local destination, configurable daily time (suggest 18:00), one catch-up, and seven verified automatic backups by default. Retire only provably unchanged automatic copies after a new verification, with explicit in-app confirmation of destination and retention. Keep schedules out of restored libraries. Next, record the owner decision and reconcile the design. No Phase 9 implementation yet.
+
+## 2026-12-26 · Phase 9 · Recovery baseline and open decision
+
+- Reviewed the existing package writer, restore path, local folder checks, Windows file handles, application queue and backup tests. `$env:MAKERHUB_DESKTOP_TEST='1'; .\.venv\Scripts\python.exe -m pytest -q -rs --tb=short tests/test_backups.py tests/test_mvp.py` passed **26** in 10.10 s with no skips. This checks the existing manual and safety workflows. It does not test scheduled backups.
+- Recorded the [D11 proposal](docs/DECISIONS.md#d11--automatic-backups) and approved Phase 8 status in docs/DECISIONS.md and docs/ROADMAP.md. Seven full backups need headroom for the next verified package. D11 is pending because it governs automatic removal of old files. No changes to application code or user libraries.
+
+## 2026-12-26 · Phase 9 · D11 approved
+
+- The owner approved D11 as recommended. Rechecked `git status --short --branch`, `git log -1 --oneline`, AGENTS, the project documents, [Phase 9 prompt](prompts/09-automatic-backup.md), existing shared worker queue, protective folder checks and manual backup and restore flows. Updated docs/DECISIONS.md, docs/ROADMAP.md, docs/REQUIREMENTS.md and docs/ARCHITECTURE.md.
+- Use a per-library opt-in, daily at 18:00 and seven verified copies as editable defaults. Keep the library schema unchanged. Next, implement local due-time logic and proof of ownership before retention, then connect to Settings and exercise disposable libraries only.
+
+## 2026-12-26 · Phase 9 · Schedule model and receipts
+
+- Added domain/schedules.py and storage/schedule_records.py for local daily slots, explicit status, opt-in and a checked profile record bound to the physical profile and library. Updated domain/backup.py, storage/archive.py, storage/backups.py and pyproject.toml for 0.9.0. The v1 verifier accepts automatic packages and the writer records their identities and full hashes under the original lock. Existing manual receipts stay separate.
+- Implementation is incomplete. No scheduled job is wired yet. Next, hold the destination and file handles during cleanup, integrate the scheduler and verify the proof checks under Windows.
+
+## 2026-12-26 · Phase 9 · Verified scheduling and retention
+
+- Added services/automatic.py and storage/automatic.py. Exposed the existing protected destination check in storage/backups.py and active link targets in services/attachments.py. Write a claim before work, then verify the archive, persist a separate automatic receipt and check its readback before retention. Hold the profile record, owner marker and destination and remove only a matching verified automatic package by handle.
+- `$env:TMPDIR=(Resolve-Path .tools\build-temp).Path; .\.venv\Scripts\python.exe -m pip install --no-index --no-build-isolation --no-deps -e . -q; if ($LASTEXITCODE -eq 0) { .\.venv\Scripts\python.exe -m pip check; .\.venv\Scripts\python.exe -c "from importlib.metadata import version;print(version('makerhub'))" }` reported no broken packages and installed version 0.9.0. `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_backups.py -x` passed 23. `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_automatic.py` passed the first 3 integration cases for enable, missed days, restart, pause, clock changes, retention, manual and safety copies. Next, exercise failures, altered and linked files, restore identity and the desktop controls.
+
+## 2026-12-26 · Phase 9 · Failure and ownership checks
+
+- Extended tests/test_automatic.py. `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_automatic.py` passed **23** in 3.98 s. Verified same-size edits, byte-identical replacements, hard links, archived library links, rename races, locked files, missing and cloned folders, swapped junctions and a changed owner marker. Confirmed no pruning on failed verification, low space, cancellation or failed receipt persistence.
+- A corrupt automatic package failed inspection. A good one restored through staging and a required safety backup. The restored library retained its UUID and had no schedule. Copied profile and moved or copied library tests also passed. Next, connect the Settings editor, timer, progress and warnings.
+
+## 2026-12-26 · Phase 9 · Settings and automatic checks
+
+- Wired app.py, ui/window.py, ui/jobs.py and new ui/automatic.py. The editor displays the actual private subfolder, daily time, retention and space estimate before confirmation. The active library checks the local clock, defers during other jobs and modal dialogs, runs on the one library queue, and shows attempt and verification times, failures and retry.
+- `$env:MAKERHUB_DESKTOP_TEST='1'; .\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_mvp.py tests/test_reports_ui.py -x` passed 5 desktop workflows. Next, exercise the new Settings controls in light and dark themes, including restart, failures, retries and disabling.
+
+## 2026-12-26 · Phase 9 · Desktop workflow and final safety checks
+
+- Added tests/test_automatic_ui.py. `$env:MAKERHUB_DESKTOP_TEST='1'; .\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_automatic_ui.py -x` passed 3. `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_automatic_ui.py -x` passed 3 in hidden mode. Actual timer runs used a controlled clock, simulated days asleep and a renamed temporary folder for a disconnected drive. Verified manual retry, persistence, alert navigation and pause.
+- `$env:MAKERHUB_DESKTOP_TEST='1'; .\.venv\Scripts\python.exe .tools\phase9_desktop.py` inspected synthetic 900 × 600 sessions. Fixed a signal argument mismatch in the ignored screenshot helper after its first run failed. Repeated light and dark runs passed 2 with the startup case deliberately deselected. Adjusted the path field, added the library name to the unique destination and used Qt's built-in Fusion style for readable hour and count controls in both themes.
+- Tightened storage/automatic.py to pin and rehash the newly published package during cleanup. Added coverage for changes between publication and cleanup, managed revisions and link exclusions. Next, run the complete Windows suite, document limitations and review the diff.
+
+## 2026-12-26 · Phase 9 · BACK-02 handoff
+
+- **Acceptance** · Enabled scheduling, single missed-run catch-up, clock changes, restart, pause, disconnected destination, failure history, retry, verified retention and ownership checks passed. Verified safety copies, corrupt backup rejection, staging and interrupted restore behavior. A restored library stays off. A same-size edit after publication prevented retirement of the previous backup. Original manual workflows remain available.
+- **Verification** · `$env:MAKERHUB_DESKTOP_TEST='1'; .\.venv\Scripts\python.exe -m pytest -q -rs --tb=short` passed **270** in **78.37 s**, no skips. `.\.venv\Scripts\python.exe -m compileall -q src tests` succeeded. Tests used only temporary Windows profiles, libraries, links and files. Sleep, time changes and removable-drive loss were simulated. No physical unplug, Windows power cycle, full display scaling or Narrator matrix was exercised.
+- **Choices and limits** · Disabled by default, 18:00 local and seven copies suggested, 1–365 configurable. The timer checks about every 15 seconds and waits for active operations and dialogs. Full, unencrypted packages include external paths and exclude linked bytes. Allow room for the next copy and verification. An uncertain cleanup leaves extra files for owner review. The previous location is preserved when a new one is chosen. A profile that cannot persist status blocks further timed attempts until reloaded. No background service.
+- **Review** · Updated README, docs/ARCHITECTURE.md, docs/DECISIONS.md, docs/REQUIREMENTS.md, docs/ROADMAP.md, docs/SCHEMA.md, docs/STORAGE.md and docs/UI.md. See preceding checkpoints for the source, packaging and test files. Reviewed `git -c core.autocrlf=false diff --stat`, `git -c core.autocrlf=false diff -U1 -- src pyproject.toml`, documentation and each new file. Checked local Markdown links and headings against `git ls-files --cached --others --exclude-standard`. `git -c core.autocrlf=false diff --check` and `git -c core.autocrlf=false diff --no-index --check -- /dev/null <file>` passed for tracked changes and all 7 new paths.
+- **Stopped for owner review.** `git status --short --branch --untracked-files=all`, `git diff --cached --stat`, `git remote -v` and `git log -2 --oneline` confirmed master, 17 modified and 7 new paths, no staged changes, no remote and HEAD `825f2d6`. Proposed local commit once authorized · `feat: schedule verified per-library backups with guarded retention`. No remaining implementation blocker. No Phase 9 commit or Phase 10 work.

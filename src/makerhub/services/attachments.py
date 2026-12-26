@@ -63,6 +63,10 @@ class Attachments:
         self.require_active()
         return self.data.list(pid)
 
+    def link_paths(self) -> frozenset[Path]:
+        self.require_active()
+        return self.data.link_paths()
+
     def preview(self, pid: str, aid: str, update: Update | None = None) -> Rendered:
         self.require_active()
         return self.previews.load(self.data.get(pid, aid), update)

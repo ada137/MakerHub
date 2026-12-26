@@ -1,6 +1,6 @@
 # Windows desktop wireframes
 
-The [approved foundation](DECISIONS.md) implements the chooser, library details, theme selection and Settings. These sketches illustrate the flows. Screens through Phase 8 are available for review. Each screen shows only actions supported in the indicated phase. Keep the primary action close to the user's current task. Preserve list selection and scroll position when returning from a product.
+The [approved foundation](DECISIONS.md) implements the chooser, library details, theme selection and Settings. These sketches illustrate the flows. Screens through Phase 9 are available for review. Each screen shows only actions supported in the indicated phase. Keep the primary action close to the user's current task. Preserve list selection and scroll position when returning from a product.
 
 ## Phase 1 · First launch and library selection
 
@@ -134,7 +134,7 @@ Your current library will remain in place.
 [Cancel]                                [Back up current and switch…]
 ```
 
-The [walkthrough](../README.md#review-the-mvp) uses the current labels. Select folders before the final preview. The review shows both ends of long paths and exposes full paths as tooltips. Show last-success only from a verified local receipt. Block switching if the target is unsafe, a check failed or safety backup cannot complete. Where there is no active library, remove the safety step and label the action **Open restored library**. Display the active path and recovery option after switching. Automatic schedule and retention appear in Phase 9.
+The [walkthrough](../README.md#review-the-mvp) uses the current labels. Select folders before the final preview. The review shows both ends of long paths and exposes full paths as tooltips. Show last-success only from a verified local receipt. Block switching if the target is unsafe, a check failed or safety backup cannot complete. Where there is no active library, remove the safety step and label the action **Open restored library**. Display the active path and recovery option after switching. See [Automatic backups](#automatic-backups) for scheduled runs and retention.
 
 ## Phase 5 · File preview
 
@@ -191,6 +191,20 @@ Scan a label into **Library** search and press Enter to open the product. A code
 Choose **View reports** or **Reports** in the sidebar. Switch between sales and margins, production, material use, two stock views and their movements. For dated reports, choose **All dates**, **Today**, **Month to date**, **Last 30 days** or **Custom dates**. The first and last day both count. Choose **Entries** for individual records or **Daily totals** for date and unit groups. Current balances hide the date and grouping controls.
 
 Summary cards follow the filter. Scroll sideways to see references, notes and source IDs. The two export actions use the current table. During loading or an invalid date range the old rows disappear and saving is unavailable. Each new library starts with all dates and individual sales entries. See the [worked example](../README.md#review-reports).
+
+## Automatic backups
+
+**Settings → Automatic backups** appears for the open library. The [walkthrough](../README.md#review-automatic-backups) includes a short test with two retained copies.
+
+| Action | Result |
+|---|---|
+| Set up… | Check the current library and storage estimate. Choose a private local parent and review the actual generated folder, the daily local time and the number of automatic copies to keep. Creation waits for **Enable backups**. |
+| Edit schedule… | Confirm changes with **Save schedule**. Choosing another parent starts a separate backup set. Existing files are preserved. |
+| Run now | Use the automatic workflow immediately, including its retention policy. The separate **Back up now…** action still creates a manual copy. |
+| Review backups | Jump from the warning above the workspace to Settings. Show the prior verified time separately from the latest attempt. After reconnecting a missing destination, use **Retry now**. |
+| Turn off | Stop the timer without requiring access to the destination or removing copies. Enabling again requires confirmation. |
+
+The schedule waits for an idle command queue and for open dialogs to close. Show progress with cancellation during backup. Preserve the last confirmed success on failure. A restored library starts with scheduling off. Use the existing **Restore…** action for all three kinds of package.
 
 ## Accessibility and growth
 
