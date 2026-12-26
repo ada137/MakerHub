@@ -17,6 +17,7 @@ from makerhub.domain.catalog import CatalogError
 from makerhub.ui.browser import Browser
 from makerhub.ui.inventory import CurrencyDialog, Inventory
 from makerhub.ui.production import ProductionPanel
+from makerhub.ui.reports import DashboardPanel, ReportsPanel
 from makerhub.ui.sales import SalesPanel
 from makerhub.ui.resources import Machines, Materials
 from makerhub.ui.jobs import Jobs
@@ -136,11 +137,17 @@ class MainWindow(QMainWindow):
         self.machines = Machines(self.jobs)
         self.production = ProductionPanel(self.jobs)
         self.sales = SalesPanel(self.jobs)
-        self.work_pages = (self.materials, self.machines, self.production, self.sales)
+        self.dashboard = DashboardPanel(self.jobs)
+        self.reports = ReportsPanel(self.jobs)
+        self.dashboard.open_reports.clicked.connect(self.reports_nav.click)
+        editors = (self.materials, self.machines, self.production, self.sales)
+        for editor in editors:
+            editor.changed.connect(self.browser.reload)
+        self.work_pages = (self.dashboard, *editors, self.reports)
         for nav, page in zip(self.work_nav, self.work_pages, strict=True):
             self.surface.addWidget(page)
             nav.clicked.connect(lambda checked=False, p=page: self._work(p))
-            page.changed.connect(self.browser.reload)
+
         self.settings.currency.clicked.connect(self._currency)
         workspace = QVBoxLayout()
         self.warning = label("", "notice", wrap=True)
@@ -166,8 +173,8 @@ class MainWindow(QMainWindow):
         sidebar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         sidebar.setFixedWidth(190)
         column = QVBoxLayout(sidebar)
-        column.setContentsMargins(14, 26, 14, 24)
-        column.setSpacing(6)
+        column.setContentsMargins(14, 19, 14, 15)
+        column.setSpacing(3)
         logo = QHBoxLayout()
         logo.setContentsMargins(9, 0, 0, 0)
         logo.setSpacing(9)
@@ -175,7 +182,8 @@ class MainWindow(QMainWindow):
         logo.addWidget(label("MakerHub", "brand"))
         logo.addStretch()
         column.addLayout(logo)
-        column.addSpacing(16)
+        column.addSpacing(12)
+        self.dashboard_nav = nav_button("Dashboard", "dashboard")
         self.library_nav = nav_button("Library", "library")
         self.collections_nav = nav_button("Collections", "open")
         self.collections_nav.hide()
@@ -185,12 +193,15 @@ class MainWindow(QMainWindow):
         self.machines_nav = nav_button("Machines", "machines")
         self.production_nav = nav_button("Production", "production")
         self.sales_nav = nav_button("Sales", "sales")
-        self.work_nav = (self.materials_nav, self.machines_nav, self.production_nav, self.sales_nav)
+        self.reports_nav = nav_button("Reports", "reports")
+        sections = (self.materials_nav, self.machines_nav, self.production_nav, self.sales_nav, self.reports_nav)
+        self.work_nav = (self.dashboard_nav, *sections)
         for nav in self.work_nav:
             nav.hide()
         self.settings_nav = nav_button("Settings", "settings")
         group = QButtonGroup(self)
-        for nav in (self.library_nav, self.collections_nav, self.inventory_nav, *self.work_nav, self.settings_nav):
+        for nav in (self.dashboard_nav, self.library_nav, self.collections_nav, self.inventory_nav,
+                    *sections, self.settings_nav):
             column.addWidget(nav)
             group.addButton(nav)
         self.library_nav.setChecked(True)
@@ -306,7 +317,7 @@ class MainWindow(QMainWindow):
         self.message.setText(message)
         self.message.show()
 
-    def _work(self, page: Materials | Machines | ProductionPanel | SalesPanel) -> None:
+    def _work(self, page: Materials | Machines | ProductionPanel | SalesPanel | DashboardPanel | ReportsPanel) -> None:
         if self.current:
             self.surface.setCurrentWidget(page)
             page.start(self.manager.catalog)
@@ -435,5 +446,7 @@ class MainWindow(QMainWindow):
             self._closed = True
             self.browser.flush()
             self.browser.detach()
+            self.dashboard.detach()
+            self.reports.detach()
             self.pool.waitForDone()
             self.manager.close()

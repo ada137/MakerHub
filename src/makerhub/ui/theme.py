@@ -53,6 +53,10 @@ def apply_theme(app: QApplication, choice: Theme, system_accent: QColor) -> None
         QWidget#sidebar {{ border-right: 1px solid {line}; }}
         QLabel {{ background: transparent; }}
         QLabel#brand {{ font-size: 21px; font-weight: 700; }}
+        QLabel#metric {{ color: {a}; font-size: 19px; font-weight: 700; }}
+        QDateEdit#reportDate {{ background: {surface}; border: 1px solid {line};
+                                 border-radius: 6px; min-height: 23px; padding: 5px 9px; }}
+        QDateEdit#reportDate:focus {{ border-color: {a}; }}
         QLabel#title {{ font-size: 30px; font-weight: 700; }}
         QLabel#section {{ font-size: 17px; font-weight: 600; }}
         QLabel#lead {{ color: {muted}; font-size: 15px; }}

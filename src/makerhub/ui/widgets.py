@@ -114,9 +114,9 @@ def rule() -> QFrame:
 
 def nav_button(text: str, icon: str) -> QPushButton:
     nav = button(text, "nav")
-    nav.setFixedHeight(44)
+    nav.setFixedHeight(40)
     nav.setCheckable(True)
-    Icon(icon, 20, nav).move(14, 12)
+    Icon(icon, 20, nav).move(14, 10)
     return nav
 
 

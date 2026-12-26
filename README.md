@@ -1,6 +1,6 @@
 # MakerHub
 
-MakerHub 0.7.0 is an offline Windows desktop app for managing a manufacturing library. **Phase 7 is ready for review.** Start with [sales, returns and labels](#review-sales-and-labels). Earlier walkthroughs cover [production](#review-production), [bulk import](#review-bulk-import), [file previews](#review-file-previews), [the MVP](#review-the-mvp), [file management](#review-file-management) and [the catalog](#review-the-catalog).
+MakerHub 0.8.0 is an offline Windows desktop app for managing a manufacturing library. **Phase 8 is ready for review.** Start with [Dashboard and Reports](#review-reports). Earlier walkthroughs cover [sales, returns and labels](#review-sales-and-labels), [production](#review-production), [bulk import](#review-bulk-import), [file previews](#review-file-previews), [the MVP](#review-the-mvp), [file management](#review-file-management) and [the catalog](#review-the-catalog).
 
 ## Run the prepared workspace
 
@@ -20,6 +20,35 @@ $profileFolder = [System.IO.Directory]::CreateTempSubdirectory("makerhub-review-
 ```
 
 Reuse the same profile to check restart behavior. A profile holds preferences separately from the library. Keep test libraries in a different temporary folder. If an open fails, preserve the folder and choose another. Never delete a lock file to force access. A closed library can retain its lock file.
+
+## Review reports
+
+The app still opens in **Library**. Phase 8 uses the Phase 7 database unchanged. For a self-contained check, create a new test library and keep CZK with two decimal places.
+
+1. Create **Coaster set**. In **Stock → Stock settings…** set **Reorder at** to **3**. Record an opening of **5** pieces. In **Costs → Edit costs…** set manual unit cost **26** and sale price **100**.
+2. In **Sales → New sale**, sell **3** pieces with a **1 CZK** discount on the line. Set the sale date to yesterday. Record a return of **1** piece today through **Return items…**.
+3. Open **Dashboard**. Expect one product, three pieces on hand, one low stock alert and a return at the top of recent activity. Alerts combine all locations. An archived product keeps its balance and history and drops out of alerts.
+4. Choose **View reports → Sales and margins**. Switch between **Entries** and **Daily totals**. Select **Today**, then try **Custom dates** with both dates set to yesterday. The endpoints are included.
+
+| Business dates | Net pieces | Net revenue | Cost | Estimated margin |
+|---|---:|---:|---:|---:|
+| Yesterday | 3 | 299.00 CZK | 78.00 CZK | 221.00 CZK |
+| Today | −1 | −99.67 CZK | −26.00 CZK | −73.67 CZK |
+| All dates | 2 | 199.33 CZK | 52.00 CZK | 147.33 CZK |
+
+A price change leaves the saved sale and refund intact. An outstanding sale with no saved cost shows **Unknown** for cost and margin. Check **Entries** to find the affected lines. The **Sale** and **Return** movement reasons under **Stock** only adjust inventory. Record money through **Sales**.
+
+### Check the other reports
+
+- **Stock on hand** and **Material stock** show current balances by location. Each row repeats the item's overall status and threshold. Use **Stock movements** and **Material movements** for signed changes over a date range.
+- Follow the [production walkthrough](#review-production). Check **Production** for one completed job with good and rejected pieces, time in seconds and saved batch cost. A reversal subtracts those values on its own date.
+- **Material use** shows consumption as positive and corrections as negative. Job steps and standalone use count once each. Daily totals keep g, mL, mm² and pieces separate. Current material stock uses the unit chosen for each material.
+
+### Save a report
+
+Choose **Export CSV…** or **Export Excel…** and a new filename outside the library. You get the displayed table, including columns to the right, with the selected dates and grouping. Use **Entries** for references, notes and posting IDs. Existing files are protected.
+
+Excel files preserve text as text. For CSV, import as UTF-8 with a comma delimiter and double-quote text qualifier. A protective apostrophe precedes text that could start a spreadsheet formula. Real negative amounts stay numeric. To test, enter `=2+2` as a sale note and export the entries. Expect literal text in Excel and `'=2+2` in the CSV. Keep exports private if notes or prices are sensitive.
 
 ## Review sales and labels
 
@@ -97,7 +126,7 @@ Create a new test library and a product. For the full walkthrough, give the prod
 1. Open a product and choose **Stock → Stock settings…**. Keep Default or type a location such as Bench. Set **Reorder at** to 4. A blank threshold disables the alert.
 2. Choose **Record movement…**. Post an **Opening** of 5, then **Use** of 2. Expect 3 on hand and a low-stock indicator. Try using 4 more. The form should prevent it.
 3. Check **Inventory → Low stock** and **Library → Filters → Stock**. Filters use the combined total. Each withdrawal must fit the selected location's balance.
-4. To test a correction, select the Use row and choose **Reverse…**. The total returns to 5 while the original stays visible. Record another Use of 2 to return to 3. **Sale** in this version only changes stock.
+4. To test a correction, select the Use row and choose **Reverse…**. The total returns to 5 while the original stays visible. Record another Use of 2 to return to 3. **Sale** in this movement dialog only changes stock. Use **Sales** to record revenue.
 
 ### Costs
 
@@ -175,6 +204,8 @@ Run `.\.venv\Scripts\python.exe -m pytest -q -s tests/benchmark_preview.py` for 
 
 Run `.\.venv\Scripts\python.exe -m pytest -q -s tests/test_import_ui.py -k hundreds` for two 300-file workflows. The timings cover review and import in disposable libraries.
 
+Run `.\.venv\Scripts\python.exe -m pytest -q -s tests/benchmark_reports.py` for Dashboard, a 10,000-row workbook, daily totals and 50,000 stock movements in a temporary library.
+
 For a separate measurement of two pages of filtered results from 10,000 synthetic products, run `.\.venv\Scripts\python.exe -m pytest -q -s tests/benchmark_catalog.py`. The measurement excludes UI rendering and thumbnail work.
 
 Run `.\.venv\Scripts\python.exe -m pytest -q -s tests/benchmark_backup.py` for a separate, disposable 64 MiB snapshot, verification and restore timing. The [progress log](PROGRESS.md) records the current Windows checks.
@@ -192,6 +223,7 @@ Run `.\.venv\Scripts\python.exe -m pytest -q -s tests/benchmark_backup.py` for a
 | Phase 5.5 bulk import modes and acceptance checks | [Requirements](docs/REQUIREMENTS.md#bulk-import) · [Development prompt](prompts/05.5-bulk-import.md) |
 | Phase 6 materials, machines, jobs and reversals | [Production](docs/REQUIREMENTS.md#production) · [Development prompt](prompts/06-production.md) |
 | Phase 7 sales, returns and labels | [Workflow](docs/UI.md#sales-and-labels) · [Development prompt](prompts/07-sales-labels.md) |
+| Phase 8 dashboard, reports and exports | [Workflow](docs/UI.md#dashboard-and-reports) · [Development prompt](prompts/08-reports.md) |
 | Risks, acceptance checks and order of work | [Roadmap](docs/ROADMAP.md) |
 
 Use [the progress log](PROGRESS.md) and [agent instructions](AGENTS.md) at the start of every session. Follow one numbered prompt per approved phase, beginning with [planning](prompts/00-planning.md). After an interruption use [the resume prompt](prompts/RESUME.md). Keep libraries, backups and private data outside the repository.

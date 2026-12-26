@@ -10,6 +10,7 @@ from makerhub.domain.assets import (
 )
 from makerhub.domain.catalog import CatalogError, Product
 from makerhub.domain.models import LibraryError
+from makerhub.domain.reports import Report
 
 
 class Records(Protocol):
@@ -21,6 +22,8 @@ class Records(Protocol):
 class Output(Protocol):
     def desktop(self) -> Path: ...
     def label(self, path: Path, pdf: bytes, links: frozenset[Path]) -> None: ...
+    def report(self, path: Path, report: Report, links: frozenset[Path],
+               advance: Callable[[int, int], bool]) -> None: ...
     def destination(self, folder: Path, subfolder: str = "") -> Destination: ...
     def preview(self, asset: Asset, dest: Destination, grouped: bool, reserved: set[str],
                 linked: Callable[[Path], bool], meter: Meter) -> CopyItem: ...
@@ -57,6 +60,15 @@ class Exports:
             self.output.label(path, pdf, self.data.link_paths())
         except (OSError, LibraryError, ValueError) as exc:
             raise CatalogError("Could not save this label. Choose a new filename outside the library.") from exc
+
+    def report(self, path: Path, report: Report, advance: Callable[[int, int], bool] = lambda *_: True) -> None:
+        self.active()
+        if path.suffix.casefold() not in (".csv", ".xlsx"):
+            raise CatalogError("Choose a CSV or XLSX filename.")
+        try:
+            self.output.report(path, report, self.data.link_paths(), advance)
+        except (OSError, LibraryError, ValueError) as exc:
+            raise CatalogError("Could not save this report. Choose a new filename outside the library.") from exc
 
     def plan(self, product: Product, folder: Path, selected: Sequence[str] = (), *,
              production: bool = False, update: Update | None = None) -> CopyPlan:

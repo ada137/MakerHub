@@ -1,5 +1,6 @@
 """Safe working copies, Explorer selection and receipt-checked external publication."""
 
+import hashlib
 import os
 from collections.abc import Callable, Iterator
 from contextlib import ExitStack, contextmanager
@@ -10,6 +11,8 @@ from uuid import uuid4
 from makerhub.domain.assets import MAX_DEPTH, Asset, Cancelled, CopyItem, Destination, Meter, Source
 from makerhub.domain.catalog import CatalogError, key
 from makerhub.domain.models import LibraryError, Problem
+from makerhub.domain.reports import Report
+from makerhub.integrations.report_export import Progress, encode
 from makerhub.integrations.images import MAX_BYTES as IMAGE_BYTES, thumbnail
 from makerhub.integrations.publication import discard, locked_file, rename
 from makerhub.integrations.windows import LocalFolders, hold_directory, hold_input, regular_file
@@ -55,20 +58,34 @@ class Delivery:
         return self.shell.desktop()
 
     def label(self, path: Path, pdf: bytes, links: frozenset[Path]) -> None:
+        self._document(path, links, iter((pdf,)))
+
+    def report(self, path: Path, report: Report, links: frozenset[Path], advance: Progress) -> None:
+        total = len(report.table.rows) + 1
+        chunks = encode(report, path.suffix.casefold(), advance)
+        self._document(path, links, chunks, lambda: advance(total, total))
+
+    def _document(self, path: Path, links: frozenset[Path], chunks: Iterator[bytes],
+                  ready: Callable[[], bool] = lambda: True) -> None:
         parts(path.name, depth=1)
         with self.depot.folders.transfer(path.parent) as folder:
             _check_directory(folder)
             target = folder / path.name
             if target in links or key(target.name) in _names(folder):
-                raise CatalogError("This name already exists or belongs to a link. Choose a new PDF filename.")
+                raise CatalogError("This name already exists or belongs to a link. Choose a new filename.")
             with locked_file(folder / f".makerhub-{uuid4().hex}.tmp", create=True) as staged:
                 try:
-                    staged.write(pdf)
+                    expected = hashlib.sha256()
+                    for chunk in chunks:
+                        staged.write(chunk)
+                        expected.update(chunk)
                     staged.flush()
                     os.fsync(staged.fileno())
                     staged.seek(0)
-                    if staged.read() != pdf:
-                        raise CatalogError("The PDF could not be verified.")
+                    if hashlib.file_digest(staged, "sha256").digest() != expected.digest():
+                        raise CatalogError("The export could not be verified.")
+                    if not ready():
+                        raise Cancelled("Export cancelled.")
                     rename(staged, target)
                 except Exception:
                     discard(staged)

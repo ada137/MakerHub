@@ -1,6 +1,6 @@
 # Windows desktop wireframes
 
-The [approved foundation](DECISIONS.md) implements the chooser, library details, theme selection and Settings. These sketches illustrate the flows. Screens after Phase 4 remain proposals. Each screen shows only actions supported in the indicated phase. Keep the primary action close to the user's current task. Preserve list selection and scroll position when returning from a product.
+The [approved foundation](DECISIONS.md) implements the chooser, library details, theme selection and Settings. These sketches illustrate the flows. Screens through Phase 8 are available for review. Each screen shows only actions supported in the indicated phase. Keep the primary action close to the user's current task. Preserve list selection and scroll position when returning from a product.
 
 ## Phase 1 · First launch and library selection
 
@@ -184,8 +184,16 @@ Try the [resin walkthrough](../README.md#review-production) in a disposable libr
 
 Scan a label into **Library** search and press Enter to open the product. A code missing from this library gives an error. The **Sales** lookup also accepts the human number and raw UUID. See the [walkthrough](../README.md#review-sales-and-labels).
 
+## Dashboard and reports
+
+**Library** remains the landing page. In an open library, **Dashboard** shows four totals, low stock across all locations and recent activity. The activity date is the business date. The last entry appears first even if it was backdated. A multi-line posting shows its first item.
+
+Choose **View reports** or **Reports** in the sidebar. Switch between sales and margins, production, material use, two stock views and their movements. For dated reports, choose **All dates**, **Today**, **Month to date**, **Last 30 days** or **Custom dates**. The first and last day both count. Choose **Entries** for individual records or **Daily totals** for date and unit groups. Current balances hide the date and grouping controls.
+
+Summary cards follow the filter. Scroll sideways to see references, notes and source IDs. The two export actions use the current table. During loading or an invalid date range the old rows disappear and saving is unavailable. Each new library starts with all dates and individual sales entries. See the [worked example](../README.md#review-reports).
+
 ## Accessibility and growth
 
 - Use standard Qt controls and accessible names for icons, state changes and card actions. Offer keyboard alternatives to drag, reorder and context menus. Tab order follows the reading order. Ctrl+F focuses search, Ctrl+N creates a product when available, Enter opens selection and Escape dismisses a transient panel safely. Return focus to the initiating control.
 - Use System, Light and Dark palettes with shared spacing, semantic colors and visible focus. Use text plus icons for missing files, stock warnings and validation. Target at least 4.5:1 body-text contrast. Test Windows high contrast, keyboard-only operation, Narrator and 100%, 150% and 200% scaling. At narrow widths collapse navigation to a labeled menu, wrap the toolbar and reflow cards. Allow horizontal scrolling in the table.
-- Phase 8 adds Dashboard and Reports with date filters, units, currency and export. Keep the Library context available throughout.
+- Preserve the Library context when switching to Dashboard or Reports.

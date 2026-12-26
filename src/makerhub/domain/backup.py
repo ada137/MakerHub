@@ -6,7 +6,7 @@ from uuid import UUID
 
 from makerhub.domain.models import Library, Theme
 
-VERSION = "0.7.0"
+VERSION = "0.8.0"
 MVP = "0004_mvp"
 PRODUCTION = "0005_production"
 HEAD = "0006_sales"

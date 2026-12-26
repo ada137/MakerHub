@@ -126,6 +126,15 @@ MakerHub 0.7.0 writes `0006_sales` in layout 1. Its guarded migration widens the
 - Validate sales against their postings, original locations, matching movement signs and quantities, immutable costs, line sequence and currency. Replay linked returns in posting order and check each cumulative entitlement against its stored refund. Reject missing or extra movements, over-returns and generic corrections to sales. Presets must have valid dimensions and normalized unique names.
 - A saved label PDF is a user export. Generate it in memory, write to a fresh locked temporary file in the chosen safe folder, read back and compare the bytes, then publish by non-replacing rename. Exclude managed folders, existing names and linked targets. Store label presets inside the backed-up database. Include neither rendered previews nor separately exported PDFs in the package unless explicitly imported as attachments.
 
+## Phase 8 · Report exports
+
+MakerHub 0.8.0 keeps layout 1 and schema `0006_sales`. A report is an independent output. No originals, attachments, database records or backup rules change when exporting.
+
+- The [delivery adapter](../src/makerhub/storage/delivery.py) validates a new local filename, excludes protected directories, existing names and library links, and stages through an exclusive file handle. It flushes and verifies the staged bytes by SHA-256 before a non-replacing rename. Cancellation or an error before publication discards the staged file. Report files and label PDFs share these checks.
+- CSV uses UTF-8 with a byte order mark, comma separators, quoted text and numeric values. Prefix a single quote to text starting with a spreadsheet formula trigger, including tabs, line breaks and triggers behind whitespace or format characters. Use compatibility normalization for detection only. Keep original Unicode and line endings.
+- XLSX stores text explicitly as strings, including error-like and formula-like text. Convert in-cell line breaks to LF. Preserve values beyond 15 numeric digits as literal text. Store dates before 1900 as ISO text. A workbook has room for 1,048,575 data rows after the header. If a text field exceeds 32,767 UTF-16 units or contains unsupported XML characters, use CSV. A write-only worksheet uses temporary local XML during generation.
+- The [report tests](../tests/test_report_exports.py) reopen files, check typed cells, precision and safe text, and exercise refusal and cancellation. User-selected report destinations are outside the library. Include an export in a backup only by explicitly importing it as a managed attachment.
+
 ## Phase 9 · Automatic backup
 
 Use the same writer barrier, format and verifier. While running, attempt one overdue backup after startup or resume, then the next configured local time. Avoid duplicate runs on clock changes. No background service. Serialize with manual backup and restore. Show last attempt, last verified success and any failure.

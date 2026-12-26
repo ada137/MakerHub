@@ -20,6 +20,7 @@ from makerhub.services.gallery import Gallery
 from makerhub.services.imports import Imports
 from makerhub.services.previews import Previews
 from makerhub.services.production import Production
+from makerhub.services.reports import Reports
 from makerhub.services.sales import Sales
 from makerhub.services.workshop import Workshop
 from makerhub.storage import recovery
@@ -36,6 +37,7 @@ from makerhub.storage.inventory import Ledger
 from makerhub.storage.photos import PhotoRecords
 from makerhub.storage.preview_files import PreviewFiles
 from makerhub.storage.production import ProductionRecords
+from makerhub.storage.reports import ReportRecords
 from makerhub.storage.sales import SalesRecords
 from makerhub.storage.transfers import Receipts
 
@@ -131,7 +133,8 @@ class LibraryStore:
                 imports = Imports(ImportRecords(products, attachments, images), files, gallery)
                 production = Production(ProductionRecords(root, self.now_ns))
                 sales = Sales(SalesRecords(root, self.now_ns))
-                catalog = Catalog(products, gallery, files, workshop, imports, production, sales)
+                reports = Reports(ReportRecords(root))
+                catalog = Catalog(products, gallery, files, workshop, imports, production, sales, reports)
                 return Session(library, stack.pop_all(), catalog)
         except (OSError, sqlite3.Error, SQLAlchemyError, CommandError) as exc:
             raise LibraryError(_error(exc)) from exc

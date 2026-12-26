@@ -1,10 +1,10 @@
 # Decisions for owner review
 
-On 2026-12-21 the owner approved D1–D4, then accepted Phase 1 and approved D5 for the catalog. The owner accepted Phase 2 and approved D6 for file management. The owner accepted Phase 3 and approved D7 and D8. The owner accepted Phase 4 and authorized the Phase 5 compatibility review followed by implementation after the D9 choice. The owner reviewed Phase 5 and approved the refinements and Phase 5.5 implementation. On 2026-12-25 the owner accepted both phases and approved D10 for Phase 6, including resin measured in mL and L. On 2026-12-26 the owner approved Phase 6, authorized the local commit and requested [Phase 7](../prompts/07-sales-labels.md). The [roadmap](ROADMAP.md) defines the scope of each phase. Approval of a design does not start a later phase.
+On 2026-12-21 the owner approved D1–D4, then accepted Phase 1 and approved D5 for the catalog. The owner accepted Phase 2 and approved D6 for file management. The owner accepted Phase 3 and approved D7 and D8. The owner accepted Phase 4 and authorized the Phase 5 compatibility review followed by implementation after the D9 choice. The owner reviewed Phase 5 and approved the refinements and Phase 5.5 implementation. On 2026-12-25 the owner accepted both phases and approved D10 for Phase 6, including resin measured in mL and L. On 2026-12-26 the owner approved Phase 6, authorized the local commit and requested [Phase 7](../prompts/07-sales-labels.md). The owner then accepted Phase 7, authorized the local commit and requested [Phase 8](../prompts/08-reports.md). The [roadmap](ROADMAP.md) defines the scope of each phase. Approval of a design does not start a later phase.
 
 ## Confirmed in the starter pack
 
-MakerHub is a single-user Windows desktop app with English UI, PySide6, light and dark themes, custom product images, a managed library and external links. The MVP covers catalog, files, basic inventory, production cost and optional sale price. The advanced features in [requirements](REQUIREMENTS.md) remain planned.
+MakerHub is a single-user Windows desktop app with English UI, PySide6, light and dark themes, custom product images, a managed library and external links. The MVP covers catalog, files, basic inventory, production cost and optional sale price. The [requirements](REQUIREMENTS.md) track advanced work by phase.
 
 ## Approved scope
 
@@ -49,7 +49,7 @@ Show the planned output, actual inputs by step and location, good pieces, reject
 
 Complete a job once. A shortage anywhere prevents the whole posting. Freeze the recipe version, managed file revisions, actual settings, duration and cost inputs. Corrections reverse the whole job once at its original locations and preserve the original history. If finished stock was already used, block any reversal that would make it negative. Record a replacement job separately. Choosing a positive-yield batch as the product estimate must be explicit.
 
-**Approved sales and reporting rules.** Snapshot the effective cost and source at sale time. Missing cost leaves margin unknown. Use linked partial returns up to the remaining quantity and round cumulative refunds so the last return settles the exact line total. Use each event’s business date for reports and posting order for stock. QR codes identify the product by stable UUID in the open library. Phase 7 implements sales, returns and labels. Reports remain in Phase 8.
+**Approved sales and reporting rules.** Snapshot the effective cost and source at sale time. Missing cost leaves margin unknown. Use linked partial returns up to the remaining quantity and round cumulative refunds so the last return settles the exact line total. Use each event’s business date for reports and posting order for stock. QR codes identify the product by stable UUID in the open library. Phase 7 implements sales, returns and labels. [Phase 8 reports](REQUIREMENTS.md#dashboard-and-reports) apply the same rules without changing posted records.
 
 ## Phase 5.5 · Approved scope on 2026-12-21 UTC
 

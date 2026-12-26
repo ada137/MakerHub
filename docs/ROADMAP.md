@@ -1,6 +1,6 @@
 # Roadmap and acceptance
 
-**Status** · The owner approved Phases 1–6 including 5.5 and [D1–D10](DECISIONS.md). Phase 7 is ready for owner review. Try [sales, returns and labels](../README.md#review-sales-and-labels) and check [Windows test results and limitations](../PROGRESS.md). D11–D13 remain open. Stop before Phase 8.
+**Status** · The owner approved Phases 1–7 including 5.5 and [D1–D10](DECISIONS.md). Phase 8 is ready for owner review. Try [Dashboard and Reports](../README.md#review-reports) and check [Windows test results and limitations](../PROGRESS.md). D11–D13 remain open. Stop before Phase 9.
 
 The numbered prompts remain the work orders. The following acceptance plan is proposed for approval. Start only the phase the owner authorizes, update [progress](../PROGRESS.md) at meaningful checkpoints, report evidence and deviations, then stop. No deployment, publishing or commits are implied.
 

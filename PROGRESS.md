@@ -2,11 +2,11 @@
 
 ## Current handoff
 
-**Phase 7 ready for owner review. Stop before Phase 8.** [Sales and labels](prompts/07-sales-labels.md) implements SALE-01 and LABEL-01 in 0.7.0. [Review the walkthrough](README.md#review-sales-and-labels) with a new test library. The schema is `0006_sales`. Keep a verified backup before upgrading a real library.
+**Phase 8 ready for owner review.** MakerHub 0.8.0 implements [REPORT-01](prompts/08-reports.md) under D10. Start with the [Dashboard and Reports walkthrough](README.md#review-reports). The Phase 7 database stays at `0006_sales`. No migration is needed from 0.7.0.
 
-**Verified state** · Windows **225 passed, 0 skipped** in 75.10s. See [final checks](#2026-12-26--phase-7--ready-for-owner-review). The last local commit is `8e3d7d2` for approved Phase 6. Phase 7 is unstaged and uncommitted. No Git remote, publication, real library access or physical print jobs.
+**Verification** · 242 Windows tests passed with no skips, plus the separate synthetic report benchmark. Local commit `84163cf` records the approved Phase 7 work. Phase 8 remains unstaged and uncommitted. No Git remote or publication. All data for this phase came from isolated fixtures.
 
-**Next action** · Wait for owner review. Obtain explicit authorization before committing Phase 7 or starting Phase 8. D11–D13 remain open for their later decisions. Proposed commit message is `feat: record sales and linked returns with printable QR labels`.
+**Next action** · Stop and wait for owner review. Commit Phase 8 only if authorized. Phase 9 has not started. D11 remains open for scheduled backups. D12 and D13 remain separate decisions.
 
 ## 2026-12-21 · Project intake
 
@@ -720,3 +720,49 @@ Suggested commit if later authorized · `feat: complete inventory, batch costing
 - **Repository checks** · Reviewed `git -c core.autocrlf=false diff --stat`, `git -c core.autocrlf=false diff -U0 -- src tests requirements pyproject.toml`, new files and the documentation. `git -c core.autocrlf=false diff --check` and `git -c core.autocrlf=false diff --no-index --check -- /dev/null <file>` for each new file clean. Checked local documentation references against the file inventory and headings. `git status --short --branch --untracked-files=all`, `git diff --cached --stat`, `git remote -v` and `git log -2 --oneline` confirmed master, no staged changes, no remote and HEAD `8e3d7d2`.
 - **Choices and limits** · Followed the only Phase 7 prompt, named `07-sales-labels.md` in the repository. Receipts also preserve product names. The product tab shows the full basket. Label defaults are 60 × 35 mm, price off, one label per page. Screen size depends on monitor calibration. Actual printer drivers, paper margins, a physical scanner, Narrator and the full Windows DPI matrix were not exercised. Test one physical label before printing a batch. No payment, invoicing, VAT accounting or reporting was added.
 - **Stopped for owner review.** No outstanding implementation blocker. No Phase 7 commit or Phase 8 work.
+
+## 2026-12-26 · Phase 8 · Local Phase 7 commit and reporting scope
+
+- Rechecked the project instructions, README, all project documents, [Phase 8 prompt](prompts/08-reports.md) and handoff. Confirmed all 50 files matched the reviewed Phase 7 tree. `git -c core.autocrlf=false diff --check`, the untracked-file checks and `git diff --cached --check` were clean. Staged just those paths with `git add -- <50 approved files>`. `git diff --cached --name-only` matched. `git commit -m "feat: record sales and linked returns with printable QR labels"` created **84163cf**. `git status --short --branch`, `git log -1 --oneline` and `git remote -v` confirmed a clean master and no remote.
+- The owner authorized REPORT-01. Use current balances for the dashboard, signed facts on each posting's business date for filtered reports, and safe CSV/XLSX exports. No summary tables or Phase 9 scheduling.
+- `.\.venv\Scripts\python.exe -m pip show openpyxl et-xmlfile` found neither package installed. `.\.venv\Scripts\python.exe -m pip download --only-binary=:all: --disable-pip-version-check --dest .tools\wheels --retries 1 openpyxl` retrieved both project-local wheels. Inspected their metadata, licenses (MIT), tags and hashes. Next, lock, install and test in the project environment.
+
+## 2026-12-26 · Phase 8 · Report snapshots and dependency lock
+
+- Pinned openpyxl 3.1.5 and et-xmlfile 2.0.0 in requirements/runtime.txt. Updated pyproject.toml and domain/backup.py to 0.8.0. `.\.venv\Scripts\python.exe -m pip install --no-index --find-links .tools\wheels --require-hashes -r requirements/development.txt -q` and `$env:TMPDIR=(Resolve-Path .tools\build-temp).Path; .\.venv\Scripts\python.exe -m pip install --no-index --no-build-isolation --no-deps -e . -q; if ($LASTEXITCODE -eq 0) { .\.venv\Scripts\python.exe -m pip check; .\.venv\Scripts\python.exe -c "from importlib.metadata import version;print(version('makerhub'))" }` succeeded with no broken requirements and installed version 0.8.0.
+- Added domain/reports.py, storage/reports.py, storage/report_events.py and services/reports.py. Wired services/catalog.py and storage/libraries.py. Read the existing ledgers in one transaction per view. A correction belongs to its own business date. Daily totals separate physical units and handle unknown costs by original line. No migration.
+- `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_sales.py tests/test_production.py tests/test_workshop.py -x` passed 21 tests. Next, exercise the new reports directly, then add exports and the desktop screens.
+
+## 2026-12-26 · Phase 8 · Ledger reconciliation
+
+- Added tests/test_reports.py. `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_reports.py` passed 6. Verified leap-day boundaries, split refunds, unknown costs, multi-location and zero stock, archives, multi-step consumption, job corrections, mixed units, cancellation and closed handles in temporary libraries.
+- `.\.venv\Scripts\python.exe .tools\phase8_clean.py` used an ignored, disposable virtual environment. Both hash-locked installs from .tools/wheels and the editable package passed all three pip checks. Confirmed runtime imports without the test decoder, then development imports and version 0.8.0. Next, implement and round-trip each export format with untrusted text and negative numbers.
+
+## 2026-12-26 · Phase 8 · Safe report files
+
+- Added integrations/report_export.py and tests/test_report_exports.py. Updated services/exports.py and storage/delivery.py to publish the displayed snapshot with the label path checks, staged byte verification, cancellation and non-replacing rename. CSV guards formula prefixes including hidden and full-width variants. XLSX writes explicit string cells and preserves numbers beyond Excel precision as literal digits.
+- `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_report_exports.py tests/test_labels.py tests/test_exports.py` first returned 22 passed and 1 failure for the XML reader's carriage-return normalization. Standardized Excel in-cell breaks to LF, retained original CSV line endings and strengthened the snapshot test. Same command passed all 23, including readback, links, cancellation and oversized text. Desktop Excel itself has not been opened. Next, connect both read-only views to the worker queue and check Windows layout and interactions.
+
+## 2026-12-26 · Phase 8 · Desktop wiring
+
+- Added ui/report_views.py and ui/reports.py. Wired ui/window.py, ui/widgets.py, ui/theme.py and ui/graphics.py for Dashboard and Reports while retaining Library on startup. Switched views cancel stale work, current stock hides the date controls and export uses the captured view.
+- `$env:MAKERHUB_DESKTOP_TEST='1'; .\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_sales_ui.py -x` passed both native Windows theme cases after sidebar changes. Next, exercise the new panels, layout, date ranges, file dialogs and library switches in disposable fixtures.
+
+## 2026-12-26 · Phase 8 · Windows reporting review
+
+- Added tests/test_reports_ui.py. `$env:MAKERHUB_DESKTOP_TEST='1'; .\.venv\Scripts\python.exe .tools\phase8_desktop.py` ran both light and dark Windows desktop tests twice with temporary screenshots of synthetic data, 2 passed per run. Inspected Dashboard, stock, sales entries and daily sales at 900 × 600 logical pixels. The Save dialog chooser was directed to a temporary path. Verified both real export writers, date errors, quick filter changes, all seven reports and switching to a new library.
+- Replaced an ambiguous checkbox with Entries and Daily totals. Adjusted ui/report_views.py, ui/reports.py and storage/reports.py to fit all daily sales columns, label the business date and avoid presenting a posting ID as a note. Next, exercise additional edge cases, run the full suite and finish the review guide.
+
+## 2026-12-26 · Phase 8 · Acceptance and timing
+
+- Extended tests/test_reports.py for all rejects, unknown batch cost, a split multi-item return and an unrelated stock correction. `$env:MAKERHUB_DESKTOP_TEST='1'; .\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_reports.py tests/test_report_exports.py tests/test_reports_ui.py` passed 17. `$env:MAKERHUB_DESKTOP_TEST='1'; .\.venv\Scripts\python.exe -m pytest -q -rs --tb=short` passed all **242** in 73.97 s with no skips.
+- Added tests/benchmark_reports.py. `.\.venv\Scripts\python.exe -m pytest -q --tb=short -s tests/benchmark_reports.py` passed 1. One synthetic local run with 10,000 products and 50,000 postings measured Dashboard 0.224 s, balances 0.226 s, 10,000-row XLSX 1.001 s, five daily groups 0.643 s, a 10,000-row date slice 0.137 s, 50,000 detail rows 0.699 s and CSV 0.507 s. Excludes UI painting, startup and fixture creation. These are observations on this host.
+- Updated README, docs/DECISIONS.md, docs/REQUIREMENTS.md and docs/ROADMAP.md. Next, complete the architecture, schema, storage and UI notes. Review all changed paths, verify links and whitespace and hand back for review.
+
+## 2026-12-26 · Phase 8 · REPORT-01 handoff
+
+- **Acceptance** · Current product and material balances, combined low stock, planned jobs and recent postings reconcile with the source records. Reports cover production, use, both balances and movement histories, and sales with estimated margin. Dated entries and daily totals use each transaction’s business day. Partial returns, corrections, unknown costs and historical price changes are covered. CSV and XLSX round-trips verified Unicode, quotes, formula-like text, dates, currency, units, negative values and export protection. No outstanding implementation blocker.
+- **Documentation** · Completed docs/ARCHITECTURE.md, docs/SCHEMA.md, docs/STORAGE.md and docs/UI.md. See the preceding checkpoints for all application, dependency and test paths. `.\.venv\Scripts\python.exe -m compileall -q src tests` succeeded. Reviewed `git -c core.autocrlf=false diff --stat`, `git -c core.autocrlf=false diff -U1 -- src requirements pyproject.toml`, documentation and each new file. Checked the local Markdown links and headings against `git ls-files --cached --others --exclude-standard`.
+- **Repository** · `git -c core.autocrlf=false diff --check` and `git -c core.autocrlf=false diff --no-index --check -- /dev/null <file>` passed for tracked changes and all 11 new files. `git status --short --branch --untracked-files=all`, `git diff --cached --stat`, `git remote -v` and `git log -2 --oneline` show 20 modified and 11 new paths on master, no staged changes, no remote and HEAD `84163cf`. Proposed Phase 8 commit once approved · `feat: add workshop dashboard and ledger reports with safe CSV and Excel exports`.
+- **Review choices and limits** · Library remains the landing page. Recent activity covers 12 postings. Current stock includes archived balances while alerts exclude archives. Use movements for date ranges. Export captures the visible report including offscreen columns. Excel uses LF line breaks and literal text beyond 15 numeric digits. Large detail views and compressed workbooks need memory. The native tests used temporary libraries, controlled Save destinations and programmatic CSV and XLSX readback. Desktop Excel, a real user library, Narrator and the full Windows scaling matrix were not exercised.
+- **Stopped before Phase 9.** No Phase 8 commit or scheduled backup work.

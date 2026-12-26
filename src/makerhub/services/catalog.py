@@ -10,6 +10,7 @@ from makerhub.services.gallery import Gallery
 from makerhub.services.imports import Imports
 from makerhub.domain.labels import Preset, identifier
 from makerhub.services.production import Production
+from makerhub.services.reports import Reports
 from makerhub.services.sales import Sales
 from makerhub.services.workshop import Workshop
 
@@ -29,7 +30,8 @@ class ProductData(Protocol):
 
 class Catalog:
     def __init__(self, data: ProductData, gallery: Gallery, files: Attachments, workshop: Workshop,
-                 imports: Imports, production: Production, sales: Sales) -> None:
+                 imports: Imports, production: Production, sales: Sales, reports: Reports) -> None:
+        self.reports = reports
         self.sales = sales
         self.production = production
         self.imports = imports
@@ -43,6 +45,7 @@ class Catalog:
         self._closed = True
         self.imports.closed = True
         self.production.close()
+        self.reports.close()
         self.sales.close()
         self._gallery.close()
         self.files.close()
