@@ -52,7 +52,7 @@ assert len(hooks) == len(a.scripts) - 2
 def executable(name, script, console):
     values = {"FileDescription": name, "FileVersion": version, "ProductName": "MakerHub",
               "ProductVersion": version, "OriginalFilename": name + ".exe",
-              "LegalCopyright": "MakerHub. All rights reserved."}
+              "LegalCopyright": "Copyright (C) 2026 ada137 and MakerHub contributors. GPL-3.0-only."}
     info = vi.VSVersionInfo(
         ffi=vi.FixedFileInfo(filevers=numbers, prodvers=numbers, fileType=1),
         kids=[vi.StringFileInfo([vi.StringTable("040904B0", [

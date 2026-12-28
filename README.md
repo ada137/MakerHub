@@ -1,6 +1,69 @@
 # MakerHub
 
-MakerHub 0.10.0 is an offline Windows desktop app for managing a manufacturing library. **Phase 10 is approved for private testing.** Start with the [TestSamples checklist](docs/TEST-CHECKLIST.md). This Windows 11 x64 build is unsigned. See the [user guide](docs/USER-GUIDE.md) and [verification results and open checks](docs/RELEASE.md).
+MakerHub is an offline Windows app for makers who want to keep their design files, production costs and stock in one place. It supports 3D printing, laser cutting and engraving, CNC work and custom processes. One person manages a local library without an account or cloud service.
+
+Imagine a customer reorders a set of coasters. Open the product to find the design revision you used, check how many sets are left and estimate the cost of another batch. When you finish the batch, record the materials used and the pieces produced. A later sale updates stock and shows up in your margin report.
+
+| Library in light mode | Dashboard in dark mode |
+|:---:|:---:|
+| [![Empty library with import, search and product controls](docs/screenshots/library.png)](docs/screenshots/library.png) | [![Empty dashboard showing stock and job counts](docs/screenshots/dashboard.png)](docs/screenshots/dashboard.png) |
+
+Both screenshots show a new, empty library. Select an image for a full-size view.
+
+## What you can do
+
+- **Organize designs.** Import folders in bulk, tag products, preview supported files and keep revisions or read-only links to originals.
+- **Plan and record production.** Estimate batch and unit costs, track material use and keep historical job costs when prices change.
+- **Manage stock and sales.** Track quantities by location, spot low stock, print QR labels and record sales and returns.
+- **Review results.** Check the dashboard and export reports to CSV or Excel.
+- **Protect your library.** Create verified backups manually or schedule them while the library is open.
+
+MakerHub tracks workshop activity. You still use your own design, slicing and machine-control software.
+
+## Project status
+
+**Version 0.10.0** targets Windows 11 x64. The unsigned Windows package is still under private evaluation. A source checkout does not include an executable or sample library. See the [release checks](docs/RELEASE.md) for known gaps.
+
+## How MakerHub was built
+
+The project owner defined the workshop workflows, chose features and reviewed milestones. **ChatGPT 6.3 Astra wrote application code, tests and documentation** as part of that development process. MakerHub runs offline and does not require ChatGPT or an API key.
+
+## License
+
+Copyright (C) 2026 ada137 and MakerHub contributors.
+
+MakerHub is free software under the [GNU General Public License, version 3 only](LICENSE) (GPL-3.0-only). You can use it in a commercial workshop and sell the things you make. You can also share, modify or sell copies of MakerHub. When distributing covered versions, keep the license and notices, license covered modifications under GPLv3 and provide corresponding source as required by the license.
+
+MakerHub comes without warranty to the extent permitted by law. [Third-party components](release/NOTICES.txt) retain their own licenses.
+
+## Run from source
+
+On Windows 11 x64, install standard CPython 3.14 x64 and open PowerShell in the repository root. These commands create a new development environment. The wheel download needs package access once. Omit it when the hash-matched wheel directory is already available.
+
+```powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip download --only-binary=:all: --require-hashes -r requirements/development.txt --dest .tools\wheels
+.\.venv\Scripts\python.exe -m pip install --no-index --find-links .tools\wheels --require-hashes -r requirements/development.txt
+.\.venv\Scripts\python.exe -m pip install --no-index --no-build-isolation --no-deps -e .
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -m makerhub
+```
+
+## First steps
+
+Choose **Create library** and select a new folder on a local NTFS drive outside the repository and synced folders. Try a sample product and a small batch before importing your collection.
+
+Automatic backups start off. Backup files are unencrypted and include managed files. Back up the originals of linked files separately. See the [user guide](docs/USER-GUIDE.md) for setup and recovery. The [test checklist](docs/TEST-CHECKLIST.md) walks through an import, stock changes and a restore.
+
+## Further reading
+
+- [User guide](docs/USER-GUIDE.md) and [preview formats and limits](docs/VIEWER.md)
+- [Architecture](docs/ARCHITECTURE.md), [roadmap](docs/ROADMAP.md) and [design decisions](docs/DECISIONS.md)
+
+<details>
+<summary>Private build instructions and detailed workflow walkthroughs</summary>
+
+Try the [short test checklist](docs/TEST-CHECKLIST.md) with your own samples or use the worked examples below.
 
 ## Start the Windows app
 
@@ -209,17 +272,12 @@ Use an empty profile and a new test library for the walkthrough.
 
 The app never fetches a source URL. Photo sources remain unchanged. Keep independent copies of important data.
 
-## Set up another Windows 11 x64 checkout
+</details>
 
-Use standard CPython 3.14 x64. These commands create a new development environment. The wheel download needs package access once. Omit it when the hash-matched wheel directory is already available.
+<details>
+<summary>Development environment, verification commands and planning documents</summary>
 
-```powershell
-py -3.14 -m venv .venv
-.\.venv\Scripts\python.exe -m pip download --only-binary=:all: --require-hashes -r requirements/development.txt --dest .tools\wheels
-.\.venv\Scripts\python.exe -m pip install --no-index --find-links .tools\wheels --require-hashes -r requirements/development.txt
-.\.venv\Scripts\python.exe -m pip install --no-index --no-build-isolation --no-deps -e .
-.\.venv\Scripts\python.exe -m pip check
-```
+### Local development notes
 
 In this prepared workspace the base Python lives under `.tools\cpython`. The virtual environment depends on it. Do not move or remove it while using this environment. If the Python launcher is unavailable, the exact local interpreter and setup commands appear in [the progress log](PROGRESS.md). When the temporary build path contains braces, set `$env:TMPDIR = (New-Item -ItemType Directory -Force -Path .tools\build-temp).FullName` for the editable installation.
 
@@ -260,3 +318,5 @@ Run `.\.venv\Scripts\python.exe -m pytest -q -s tests/benchmark_backup.py` for a
 | Risks, acceptance checks and order of work | [Roadmap](docs/ROADMAP.md) |
 
 Use [the progress log](PROGRESS.md) and [agent instructions](AGENTS.md) at the start of every session. Follow one numbered prompt per approved phase, beginning with [planning](prompts/00-planning.md). After an interruption use [the resume prompt](prompts/RESUME.md). Keep libraries, backups and private data outside the repository.
+
+</details>

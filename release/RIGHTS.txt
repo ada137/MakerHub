@@ -1,10 +1,14 @@
 MakerHub
-Private Windows evaluation build
+Copyright (C) 2026 ada137 and MakerHub contributors
 
-All rights reserved in MakerHub's own application code, artwork and documentation.
-No public license or permission to redistribute MakerHub is granted.
+MakerHub is free software. You can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free
+Software Foundation, version 3 only (SPDX-License-Identifier: GPL-3.0-only).
 
-Third-party components retain their own licenses. This notice does not restrict
-any rights granted under those licenses, including rights to replace or modify
-covered libraries and to reverse engineer for debugging those modifications.
-See THIRD-PARTY.txt and the licenses folder.
+MakerHub is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY, without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE. See licenses/gpl-3.0.txt for details.
+
+Third-party components retain their own licenses. See THIRD-PARTY.txt and
+the licenses folder. This notice does not limit rights granted under those
+licenses, including library replacement and debugging modifications.

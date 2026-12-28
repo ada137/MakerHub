@@ -1,6 +1,6 @@
 # Roadmap and acceptance
 
-**Status** · The owner approved Phases 1–10 including 5.5 and [D1–D12](DECISIONS.md). Local commit `2f243c2` records [Phase 9](../README.md#review-automatic-backups). Use the [sample checklist](TEST-CHECKLIST.md) with the [private Phase 10 build](RELEASE.md) under [D12](DECISIONS.md#d12--windows-release). Clean-machine and manual display, accessibility and licensing checks remain open. D13 remains separate. See [progress](../PROGRESS.md) for Windows results and outstanding checks. Publication requires separate approval.
+**Status** · The owner approved Phases 1–10 including 5.5 and [D1–D12](DECISIONS.md). Local commit `2f243c2` records [Phase 9](../README.md#review-automatic-backups). Use the [sample checklist](TEST-CHECKLIST.md) with the [private Phase 10 build](RELEASE.md) under [D12](DECISIONS.md#d12--windows-release). Clean-machine and manual display, accessibility and licensing checks remain open. D13 remains separate. See [progress](../PROGRESS.md) for Windows results and outstanding checks. The [public source decision](DECISIONS.md#public-source-license) leaves binary publication subject to separate review.
 
 The numbered prompts remain the work orders. The following acceptance plan is proposed for approval. Start only the phase the owner authorizes, update [progress](../PROGRESS.md) at meaningful checkpoints, report evidence and deviations, then stop. No deployment, publishing or commits are implied.
 

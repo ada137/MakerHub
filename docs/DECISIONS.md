@@ -39,9 +39,15 @@ These decisions apply to the foundation in the requirements, architecture, schem
 
 **2026-12-21 · D9 approved.** The owner chose the smaller, faster Qt probe over PyVistaQt with VTK. The owner also approved Bambu Studio and standard embedded 3MF images to preserve the saved representation when photos are absent. Prefer the designated image and fall back to the first available plate. Full interactive 3MF geometry remains outside Phase 5. See [viewer notes](VIEWER.md), [requirements](REQUIREMENTS.md), [architecture](ARCHITECTURE.md) and [UI](UI.md).
 
+## Public source license
+
+**2026-12-28.** The owner requested public source and delegated the choice between MIT and GPLv3. Use [GPL-3.0-only](../LICENSE) for MakerHub's own code, documentation and artwork unless otherwise marked. This supersedes the source licensing portion of D12. Both licenses permit sales. GPLv3 preserves the source and redistribution rights of recipients of covered modified versions. Third-party materials retain their own terms.
+
+Publish only the reviewed source history under the GitHub alias. Keep test notes, original metadata, private samples and packaged builds local. The project's Windows release still needs the checks in [the release review](RELEASE.md) and separate approval. This decision does not change library formats, runtime behavior or D13.
+
 ## D12 · Windows release
 
-**Proposed on 2026-12-26 and approved by the owner on 2026-12-28.** Keep MakerHub private, reserve rights in its own code and grant no public license for now. Preserve each third-party component’s terms. Prepare a local unsigned Windows 11 x64 ZIP containing a versioned folder. Extract the entire folder and start `MakerHub.exe` offline as a standard user. Keep libraries, settings and backups outside it. Update into a fresh folder after making a verified backup. Keep the prior app and a compatible copy of the library for rollback. Opening a migrated library in an older build can fail.
+**Proposed on 2026-12-26 and approved by the owner on 2026-12-28.** The original private build predates the [public source license](#public-source-license). Keep this evaluation package local. Preserve each third-party component’s terms. Prepare a local unsigned Windows 11 x64 ZIP containing a versioned folder. Extract the entire folder and start `MakerHub.exe` offline as a standard user. Keep libraries, settings and backups outside it. Update into a fresh folder after making a verified backup. Keep the prior app and a compatible copy of the library for rollback. Opening a migrated library in an older build can fail.
 
 **Why this package** · A [PyInstaller one-folder build](https://pyinstaller.org/en/stable/operating-mode.html) makes runtime files easy to inspect and keeps Qt libraries separate. The [D9 viewer trial](VIEWER.md) worked on this PC. A ZIP needs no installer, admin setup or automatic updater, but the owner must extract the entire folder and manage shortcuts and upgrades. A signed installer could simplify rollout later. [Qt’s deployment tool](https://doc.qt.io/qtforpython-6/deployment/deployment-pyside6-deploy.html) also supports a standalone folder via Nuitka. It introduces a compiler toolchain and a second set of build dependencies without an identified benefit for the first local test. Revisit it if compatibility, size or startup measurements warrant another trial.
 

@@ -1,36 +1,18 @@
-# Try MakerHub 0.10.0 with your files
+# Try MakerHub with a small test library
 
-Sample names are anonymized. Substitute your own local files.
+Use copies of files you can safely experiment with. Keep the originals and your normal library separate. The repository does not include sample designs.
 
-**Goal** · Create six products from 104 files, then check they survive a restart and restore. Leave your original folders as they are.
+## Create and import
 
-- [ ] Open `dist\MakerHub-0.10.0-win-x64\MakerHub.exe` in the project folder. If another library opens, choose **Library details → Switch library**.
-- [ ] Choose **Create library**. Name it `MakerHub Test` and pick a local, unsynced parent folder outside the project and your samples. Confirm the test library is empty.
+- [ ] [Start from source](../README.md#run-from-source). Choose **Create library** and make a new local library called `Workshop Test` outside the repository and any synced folder.
+- [ ] Put two different small designs in a temporary folder. For example, use two STL files named `Clip.stl` and `Stand.stl`.
+- [ ] Press **Ctrl+I**, choose **Add folder**, select that folder and choose **One product per file**. Review the two products and keep **Managed copy**. Finish the import.
+- [ ] Open each product and check its files. Repeat the import up to **Review files**. Confirm that both existing matches are detected, then cancel. You should still have two products.
 
-## Import two batches
+## Check stock and recovery
 
-Start each batch with **Ctrl+I**. Choose **Add folder…**. Pick the folder under `TestSamples`, select the grouping below and click **Review files**. Keep **Managed copy**. To finish each batch, choose **Properties → Review import → Import**.
+- [ ] On the first product choose **Stock > Record movement**. Record **Opening** of 5 pieces, then **Use** of 2 at the same location. Expect 3 pieces on hand.
+- [ ] Close and reopen MakerHub. Confirm both products, their files and the balance of 3.
+- [ ] In **Settings > Back up now**, choose a separate private folder. Wait for verification. Restore the backup to a new folder, saving the requested safety copy. Confirm the new path, the two products, their files and the same balance. See the [recovery guide](USER-GUIDE.md).
 
-- [ ] **`FDM` → One product per file.** Expect three **3D print · FDM** products. After import, check the three test products each show a picture. A static image of one plate is enough.
-- [ ] **Repeat the FDM selection.** At **Review files**, expect three matches. Click **Cancel**. The library should still have three products.
-- [ ] **`Laser` → One product per immediate subfolder.** Expect three **Laser** products. Expect one duplicate warning. `sample.svg` and `duplicate.svg` have identical contents. Choose **Import all matches anyway** to keep both filenames, then finish the import.
-
-Open each laser product’s **Files** tab.
-
-| Folder | Expected | Quick check |
-|---|---:|---|
-| `group-1` | 68 files | Both `kerf_0` and `kerf_0.15mm` appear in the paths. |
-| `group-2` | 24 files | Select `design.svg` and press Enter to see the preview. |
-| `group-3` | 9 files | Preview `drawing.svg` and find `drawing.dxf`. |
-
-## Check that your work survives
-
-- [ ] Search for `the first product` and open the product. Under **Stock → Record movement…**, record **Opening** 5, then **Use** 2 at Default. Expect **3 on hand**.
-- [ ] Close and reopen MakerHub. Clear the search. Check **six products**, the cover pictures and **three units** in stock.
-- [ ] In **Settings → Back up now…**, choose a separate private folder and create a verified backup. Use **Restore…** to open it in a new folder called `MakerHub Test Restored`. Choose a safety backup location when asked. Confirm the new path, six products and unit stock of three.
-
-## Optional resin check
-
-- [ ] Select `SLA\ResinSample` with **One product per folder**. Expect one **3D print · SLA** product. The CHITUBOX file should be **Source** and both CTB files **Production-ready**. A missing picture is normal. Cancel after review to save about 577 MiB, or import it for a seventh product.
-
-If something looks wrong, note the step, filename, expected result and what appeared. A screenshot of the message helps. See the [user guide](USER-GUIDE.md) for recovery details.
+Keep testing notes in a local file such as `docs/TEST-FEEDBACK.txt`, which Git ignores. Record what you did, what you expected and what happened. Remove private names, paths and business data before sharing a report or screenshot.

@@ -17,3 +17,14 @@ runtime-data/
 *.whl
 *.sqlite3-*
 .coverage
+
+# Private workshop files and local publication backups
+docs/TEST-FEEDBACK.txt
+*.mhbackup
+*.bundle
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.key
+*.pem

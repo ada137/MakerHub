@@ -1,6 +1,6 @@
 # Windows release review · 0.10.0
 
-**Private owner evaluation only.** [D12](DECISIONS.md#d12--windows-release) reserves rights in MakerHub’s own code. This candidate is unsigned and local. The owner has not authorized distribution. See the [offline user guide](USER-GUIDE.md) and [verification history](../PROGRESS.md).
+**Private owner evaluation only.** The [D12 build](DECISIONS.md#d12--windows-release) predates the [GPLv3 source license](DECISIONS.md#public-source-license). The original ZIP retains the old notice. New builds use the updated license metadata and will have different checksums. This candidate is unsigned and local. The owner has not authorized distribution. See the [offline user guide](USER-GUIDE.md) and [verification history](../PROGRESS.md).
 
 ## Candidate on 2026-12-28
 
@@ -10,7 +10,7 @@
 
 ## Rebuild locally
 
-Use a fresh Windows 11 x64 checkout with the [prepared development environment](../README.md#set-up-another-windows-11-x64-checkout). Run in PowerShell in the project directory. The download is only needed to populate a private wheel folder. Skip that line when all matching wheels are available. The final command runs native Windows test windows and closes them.
+Use a fresh Windows 11 x64 checkout with the [prepared development environment](../README.md#run-from-source). Run in PowerShell in the project directory. The download is only needed to populate a private wheel folder. Skip that line when all matching wheels are available. The final command runs native Windows test windows and closes them.
 
 ```powershell
 .\.venv\Scripts\python.exe -m venv --without-pip .tools\release-env
@@ -49,4 +49,4 @@ Windows 11 x64, CPython 3.14.11, PySide6 6.12.1, PyInstaller 6.22.3. All test da
 
 [Inventory checks](../release/inventory.py) compare the actual Qt DLL set with Core, Gui, Widgets, Network, OpenGL, OpenGLWidgets, PrintSupport, Svg and Pdf. Qt Network is a transitive dependency. The bundle excludes WebEngine binaries, QML, Quick and Virtual Keyboard. WebEngine is present in the build environment through the locked PySide6 dependencies. The interface uses Windows fonts and [original icon artwork](../release/artwork.py).
 
-The ZIP includes [application rights](../release/RIGHTS.txt), [third-party notes](../release/NOTICES.txt), build input versions, a file digest list, wheel notices, Python notices and the GNU LGPLv3 and GPLv3 texts. The [PyInstaller exception](https://pyinstaller.org/en/stable/license.html) applies to packaging. Keep Qt libraries separate and replaceable. Review [Qt licensing](https://doc.qt.io/qt-6/licensing.html), [LGPL obligations](https://www.qt.io/development/open-source-lgpl-obligations) and [Qt PDF third-party terms](https://doc.qt.io/qt-6/qtpdf-index.html) against the actual binaries before sharing. The local package omits a corresponding-source distribution. Resolve source availability, replacement instructions and remaining native notices, including PDFium, bundled codecs, OpenGL, cryptography and Windows runtime components. External distribution remains blocked pending that review and explicit owner approval.
+The build recipe includes [application rights](../release/RIGHTS.txt), [third-party notes](../release/NOTICES.txt), build input versions, a file digest list, wheel notices, Python notices and the GNU LGPLv3 and GPLv3 texts. The [PyInstaller exception](https://pyinstaller.org/en/stable/license.html) applies to packaging. Keep Qt libraries separate and replaceable. Review [Qt licensing](https://doc.qt.io/qt-6/licensing.html), [LGPL obligations](https://www.qt.io/development/open-source-lgpl-obligations) and [Qt PDF third-party terms](https://doc.qt.io/qt-6/qtpdf-index.html) against the actual binaries before sharing. The local package omits a corresponding-source distribution. Resolve source availability, replacement instructions and remaining native notices, including PDFium, bundled codecs, OpenGL, cryptography and Windows runtime components. External distribution remains blocked pending that review and explicit owner approval.

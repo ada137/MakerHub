@@ -2,11 +2,11 @@
 
 ## Current handoff
 
-**Phase 10 approved on 2026-12-28.** MakerHub 0.10.0 is a private, unsigned Windows 11 x64 build under [D12](docs/DECISIONS.md#d12--windows-release). Open `dist\MakerHub-0.10.0-win-x64\MakerHub.exe` or use the [fresh profile instructions](README.md#start-the-windows-app).
+**Current scope** - Publish the reviewed project source under [GPLv3](LICENSE). The [Phase 10 Windows candidate](docs/RELEASE.md) is a separate private evaluation build.
 
-**Verification** · 283 Windows tests passed during Phase 10. After approval, 35 targeted tests passed again and the [sample checklist](docs/TEST-CHECKLIST.md) was checked with private copies in a disposable library. [Release evidence](docs/RELEASE.md) records the remaining checks. Phase 9 is `2f243c2`. The approved Phase 10 revision contains this handoff. Identify it with `git log -1 --oneline --grep="package and verify the private MakerHub Windows release"`.
+**Verification** · 283 Windows tests passed during Phase 10. After approval, 35 targeted tests passed again and the [sample checklist](docs/TEST-CHECKLIST.md) was checked with private copies in a disposable library. [Release evidence](docs/RELEASE.md) records the remaining checks. Phase 9 is `2f243c2`. Phase 10 is `cb4e50e`.
 
-**Next action** · Owner testing with the [TestSamples checklist](docs/TEST-CHECKLIST.md). Keep the build private. A clean disconnected Windows test, hands-on accessibility and mixed-display checks and remaining third-party licensing work are still needed before distribution. No signing or publishing is authorized. D13 remains separate.
+**Next action** - Verify the cleaned source branch and its remote before publishing. Keep private history, feedback and binary packages local. The [test checklist](docs/TEST-CHECKLIST.md) uses disposable data. Clean-machine, accessibility, mixed-display and third-party redistribution checks remain open for Windows binaries. D13 remains separate.
 
 ## 2026-12-21 · Project intake
 
@@ -879,3 +879,30 @@ Suggested commit if later authorized · `feat: complete inventory, batch costing
 - Ran an inline PowerShell here-string through `.\.venv\Scripts\python.exe -` using the previous private samples and their manifest under .tools/phase5-validation. Only the original folder inventory was read. A temporary library imported 3 FDM files with one product per file and the Laser folder with one product per immediate subfolder. The resulting laser groups held 68, 24 and 9 attachments. Scanning FDM again reported three matches. `Get-FileHash` confirmed matching content for the two named SVGs in the checklist. Verified the package worker produced PNG previews for all three 3MF files and the two selected SVGs. Reopened and restored six products, 104 attachments and three units on hand. ResinSample was reviewed only. Its project file and both production files had the expected roles. This check exercised services and the packaged preview helper. The owner's hands-on walkthrough is pending.
 - `$env:MAKERHUB_DESKTOP_TEST='1'; .\.venv\Scripts\python.exe -m pytest -q -rs --tb=short tests/test_release.py tests/test_imports.py tests/test_import_ui.py tests/test_mvp.py` passed **35 in 30.18 s**, no skips. No new application changes. The remaining platform and third-party checks above still apply.
 - Approved local commit subject · `build: package and verify the private MakerHub Windows release`. Review with `git diff --cached --stat`, `git diff --cached --name-only` and `git diff --cached --check`. The commit includes the checklist and this record. Keep the samples, local ZIP, executables, private settings and temporary data out of Git. No release publication or push.
+
+## 2026-12-28 · Owner feedback
+
+- Added docs/TEST-FEEDBACK.txt and linked it from docs/TEST-CHECKLIST.md. The owner can record one observation per line in Notepad and flag blockers. Preserve their entries for review.
+- Documentation only. Check the links with `Test-Path` and whitespace with `git diff --check`. No app tests needed. Await owner feedback before planning changes.
+
+## 2026-12-28 - Public README preparation
+
+- Updated README.md and this log. Added the workshop example, features, AI disclosure and current licensing status. Moved source setup ahead of the private walkthroughs and retained the workflow anchors. Preserved pending owner feedback changes.
+- Reviewed `git diff -- README.md`. Inline Markdown validation via `.\.venv\Scripts\python.exe -` checked 53 README links against tracked paths and heading anchors, plus two matched details blocks. Passed. `git diff --check` passed with line-ending warnings. Documentation only. No application, fresh installation or Windows GUI tests run.
+- Next, decide licensing and commit email visibility before any public push. Review all history for private material. D12 still applies to the private package. Third-party notices and corresponding source checks remain open for binary distribution. No license change, commit or publication.
+
+## 2026-12-28 - Source publication preflight
+
+- The owner requested public source, a choice between MIT and GPLv3, removal of identifying details and an empty-library preview. Use the approved username-only GitHub noreply identity. Keep binaries and private testing materials local.
+- Reviewed the project instructions, decision records, working changes, `git status --short --branch`, `git rev-list --all --parents` and `git fsck --full --no-dangling`. The latter passed. Saved all four pending files separately under the ignored preparation folder. `git bundle create .tools/public-prep/original-private.bundle --all` and `git bundle verify .tools/public-prep/original-private.bundle` passed. This backup contains private metadata. Never upload it.
+- `.\.venv\Scripts\python.exe .tools/public-prep/audit.py` scanned eight commits, 373 unique file contents, paths and working files. The personal email appeared in commit metadata. Review private sample labels and machine details before preparing the public history. Pattern checks cannot prove the absence of all secrets.
+- The original Git configuration is read-only here. `git config --local user.email` with the requested alias could not write it. `git -c credential.helper= ls-remote --symref https://github.com/ada137/MakerHub.git` failed DNS resolution. The public page showed an empty repository. Initialized a separate local repository via `git init --bare --initial-branch=main .tools/public-prep/public.git` with the noreply alias. Next, create and test a sanitized main branch there. Never push the original master branch.
+
+## 2026-12-28 - Clean source history, screenshots and GPLv3
+
+- Ran `.\.venv\Scripts\python.exe .tools/public-prep/history.py` against the original branch. All eight dates, messages, file lists and application code matched. Replaced both author and committer emails with the approved alias, generalized private sample and machine references and remapped abbreviated revision references. Only documentation changed within snapshots. `git --git-dir=.tools/public-prep/public.git fsck --full --strict` passed. The unmodified history remains in the private backup.
+- Updated LICENSE, README.md, .gitignore, pyproject.toml, release/MakerHub.spec, release/RIGHTS.txt, docs/{ARCHITECTURE,DECISIONS,RELEASE,REQUIREMENTS,ROADMAP,TEST-CHECKLIST}.md and PROGRESS.md. The new checklist uses disposable designs. The original owner checklist is saved privately. Keep docs/TEST-FEEDBACK.txt local. No app logic or database change.
+- The initial screenshot harness timed out waiting for library creation. Retried with time for the worker thread and captured the native Qt widgets with `$env:QT_SCALE_FACTOR='0.6666666666667'; .\.venv\Scripts\python.exe .tools/public-prep/screens.py`. Inspected docs/screenshots/library.png and dashboard.png. Both show an empty temporary library with no personal data. No existing library was opened.
+- `.\.venv\Scripts\python.exe -m pip check` passed. `.\.venv\Scripts\python.exe .tools/public-prep/wheelcheck.py` built a wheel offline in a temporary directory, verified the license expression and matched the packaged license. `.\.venv\Scripts\python.exe .tools/public-prep/check.py` verified 339 local Markdown links, GPL text, packaging spec syntax and both PNG files and metadata. `git -c core.autocrlf=false diff --check` passed.
+- `.\.venv\Scripts\python.exe -m pytest -q -rs --tb=short tests/test_release.py tests/test_environment.py tests/test_ui.py tests/test_reports_ui.py` gave 21 passes and one failure, no skips. `.\.venv\Scripts\python.exe -m pytest -q -rs --tb=short --basetemp=.tools/public-prep/test-temp tests/test_release.py::test_frozen_install_and_worker_path` reproduced WinError 5 creating a test hard link at os.link. No test was weakened. Recheck on an unrestricted NTFS test system. No new Windows binary build, full desktop suite or clean-machine test.
+- Next, verify a local transfer of only the reviewed main branch and retry GitHub connectivity. The ignored preparation helpers and original bundle are local operational files, excluded from the public tree.

@@ -1,5 +1,5 @@
 # MakerHub — Product specification
-The owner approved [D1–D11 and the Phase 9 scope](DECISIONS.md). Later milestones remain proposals. All UI and project documentation in English.
+The owner approved [D1-D12](DECISIONS.md) and requested [public source](DECISIONS.md#public-source-license). All UI and project documentation in English.
 
 ## Product and scope
 Local-first, offline, single-user Windows desktop application for digital manufacturing assets and physical inventory. Support 3D printing, laser engraving, laser cutting, CNC and user-defined technologies; a product may use several technologies. No accounts, mandatory cloud, machine control, scraping or marketplace integration. MVP includes catalog, file management, basic stock, costs and manual backup. Later milestones deliver all advanced features below.
@@ -96,7 +96,7 @@ A clean Windows installation launches offline. User can create a product, import
 
 ## Phase 0 clarifications for owner review
 
-The baseline above remains intact. The owner approved the catalog, file, stock, cost and recovery rules in [D5–D8](DECISIONS.md). [D9](VIEWER.md) approves the Phase 5 viewer and static 3MF previews. D10 approves production including mL and L for resin. D11 approves automatic backups while MakerHub is running. [D12](DECISIONS.md#d12--windows-release) approves a private, unsigned Windows 11 x64 ZIP. Keep MakerHub’s own code rights reserved. Include offline instructions and third-party notices. Require a separate release review before sharing. D13 remains open. See [field definitions](SCHEMA.md), [recovery rules](STORAGE.md), [wireframes](UI.md) and [phase acceptance](ROADMAP.md).
+The baseline above remains intact. The owner approved the catalog, file, stock, cost and recovery rules in [D5–D8](DECISIONS.md). [D9](VIEWER.md) approves the Phase 5 viewer and static 3MF previews. D10 approves production including mL and L for resin. D11 approves automatic backups while MakerHub is running. [D12](DECISIONS.md#d12--windows-release) approves a private, unsigned Windows 11 x64 ZIP. Apply the [public source license](DECISIONS.md#public-source-license) to MakerHub and preserve third-party terms. Include offline instructions and third-party notices. Require a separate release review before sharing. D13 remains open. See [field definitions](SCHEMA.md), [recovery rules](STORAGE.md), [wireframes](UI.md) and [phase acceptance](ROADMAP.md).
 
 ### Finding the right product · approved D5 catalog behavior
 

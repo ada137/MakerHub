@@ -1,6 +1,6 @@
 # Architecture
 
-The [owner approved D1–D11](DECISIONS.md) and the scope through automatic backups. Later phases require separate approval. Build a single offline Windows application. Use one process for the shell, a local SQLite database for searchable records and ordinary files for large immutable originals. Keep a separate process as an option for risky native preview work. A background service, browser runtime and database server would add installation and recovery work without a multi-user requirement.
+The [owner approved D1-D12](DECISIONS.md), including the private Windows build. Later phases require separate approval. Build a single offline Windows application. Use one process for the shell, a local SQLite database for searchable records and ordinary files for large immutable originals. Keep a separate process as an option for risky native preview work. A background service, browser runtime and database server would add installation and recovery work without a multi-user requirement.
 
 ## Boundaries
 
@@ -30,7 +30,7 @@ Phase 1 verification on 2026-12-21 used Windows x64 build 26300, CPython 3.14.11
 
 For upgrades, resolve runtime and test dependencies separately in a clean project virtual environment. Record direct and transitive pins and hashes after a second clean install passes. Keep wheels outside Git, confirm offline launch without package resolution, and repeat the matrix for upgrades. If a candidate fails, isolate the failing dependency and report the tested options before changing the approved stack.
 
-Under [D12](DECISIONS.md#d12--windows-release), package an unsigned Windows 11 x64 directory build with PyInstaller. Keep the executable, preview worker, separate Qt libraries, plugins and Alembic scripts together. Use a fresh target folder on upgrades. Only the local build is approved. Check launch, disk size, plugin and migration loading, offline startup and behavior on a clean machine. Inventory the shipped modules, fonts and icons against [Qt licensing information](https://doc.qt.io/qt-6/licensing.html) and their own terms before distribution.
+Under [D12](DECISIONS.md#d12--windows-release), package an unsigned Windows 11 x64 directory build with PyInstaller. Keep the executable, preview worker, separate Qt libraries, plugins and Alembic scripts together. Use a fresh target folder on upgrades. The [public source license](DECISIONS.md#public-source-license) covers the project source. Windows packaging remains a separate local evaluation step. Check launch, disk size, plugin and migration loading, offline startup and behavior on a clean machine. Inventory the shipped modules, fonts and icons against [Qt licensing information](https://doc.qt.io/qt-6/licensing.html) and their own terms before distribution.
 
 ## Phase 2 catalog
 
