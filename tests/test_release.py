@@ -19,6 +19,16 @@ from release.inventory import INVENTORY, MODULES, ROOT, manifest, validate
 from release.smoke import child_environment
 
 
+def test_source_and_packaged_license_agree() -> None:
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    assert project["license"] == "GPL-3.0-only"
+    assert "LICENSE" in project["license-files"]
+    bundled = ROOT / "release" / "licenses" / "gpl-3.0.txt"
+    assert bundled.read_text(encoding="utf-8") == (ROOT / "LICENSE").read_text(encoding="utf-8")
+    for filename in ("RIGHTS.txt", "MakerHub.spec"):
+        assert project["license"] in (ROOT / "release" / filename).read_text(encoding="utf-8")
+
+
 def test_release_version_and_source_worker() -> None:
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     assert VERSION == project["project"]["version"]
