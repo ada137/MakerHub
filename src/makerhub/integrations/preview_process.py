@@ -2,14 +2,17 @@
 
 from concurrent.futures import ThreadPoolExecutor, wait
 import os
+from pathlib import Path
 import subprocess
 import sys
 from time import monotonic
 
 from makerhub.domain.assets import Meter
 from makerhub.domain.catalog import CatalogError
+from makerhub.domain.models import LibraryError
 from makerhub.domain.previews import MAX_FACES, MAX_IMAGE, MESHES, STRIDE, Rendered
 from makerhub.integrations.images import valid_cache
+from makerhub.integrations.windows import regular_file
 
 TIMEOUT = 15.0
 
@@ -26,10 +29,22 @@ def _result(raw: bytes, mesh: bool) -> Rendered:
     return Rendered(image, raw[4 + size:])
 
 
+def worker_command(kind: str, interactive: bool) -> list[str]:
+    args = [kind, "view" if interactive else "image"]
+    if getattr(sys, "frozen", False):
+        worker = Path(sys.executable).with_name("MakerHubPreview.exe")
+        try:
+            if not regular_file(worker):
+                raise FileNotFoundError(worker)
+        except (LibraryError, OSError) as exc:
+            raise CatalogError("Preview worker unavailable. Extract the complete MakerHub folder.") from exc
+        return [str(worker), *args]
+    return [sys.executable, "-I", "-m", "makerhub.integrations.preview_worker", *args]
+
+
 def process(data: bytes, kind: str, interactive: bool, meter: Meter) -> Rendered:
     meter.tick()
-    command = [sys.executable, "-I", "-m", "makerhub.integrations.preview_worker",
-               kind, "view" if interactive else "image"]
+    command = worker_command(kind, interactive)
     deadline = monotonic() + TIMEOUT
     with (subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                            stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW,

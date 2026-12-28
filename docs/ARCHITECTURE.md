@@ -30,7 +30,7 @@ Phase 1 verification on 2026-12-21 used Windows x64 build 26300, CPython 3.14.11
 
 For upgrades, resolve runtime and test dependencies separately in a clean project virtual environment. Record direct and transitive pins and hashes after a second clean install passes. Keep wheels outside Git, confirm offline launch without package resolution, and repeat the matrix for upgrades. If a candidate fails, isolate the failing dependency and report the tested options before changing the approved stack.
 
-Plan a small packaging trial before depending on native rendering. Compare a [PyInstaller](https://pypi.org/project/pyinstaller/) directory build with [pyside6-deploy](https://doc.qt.io/qtforpython-6/deployment/deployment-pyside6-deploy.html) using Nuitka. Measure cold launch, disk size, plugin and migration loading, offline startup and behavior on a clean machine. Inventory the shipped modules, fonts and icons against [Qt licensing information](https://doc.qt.io/qt-6/licensing.html) and their own terms before distribution. Tool, license and publishing decisions remain open.
+Under [D12](DECISIONS.md#d12--windows-release), package an unsigned Windows 11 x64 directory build with PyInstaller. Keep the executable, preview worker, separate Qt libraries, plugins and Alembic scripts together. Use a fresh target folder on upgrades. Only the local build is approved. Check launch, disk size, plugin and migration loading, offline startup and behavior on a clean machine. Inventory the shipped modules, fonts and icons against [Qt licensing information](https://doc.qt.io/qt-6/licensing.html) and their own terms before distribution.
 
 ## Phase 2 catalog
 
@@ -60,7 +60,7 @@ Plan a small packaging trial before depending on native rendering. Compare a [Py
 - [PreviewFiles](../src/makerhub/storage/preview_files.py) reads guarded source bytes and verifies the recorded size and digest even on cache hits. [The supervisor](../src/makerhub/integrations/preview_process.py) sends bytes through pipes, never a path. It checks lengths, PNG dimensions and vertex stride. No object deserialization. Timeout and cancellation stop the child, then the supervisor joins its pipe work.
 - The [worker](../src/makerhub/integrations/preview_worker.py) joins a Windows Job Object limited to one process and 1 GiB of committed process memory before parsing. It fails closed if this is unavailable. This limits resources and isolates failures. It does not provide a complete security boundary. [Mesh decoding](../src/makerhub/integrations/mesh.py) ignores materials, loads no external resources and normalizes validated triangles. [CPU rasterization](../src/makerhub/integrations/raster.py) uses a depth buffer. [Embedded images](../src/makerhub/integrations/plate_image.py) use bounded in-memory reads, no extraction and no 3MF geometry.
 - [Jobs](../src/makerhub/ui/jobs.py) runs automatic covers at low priority on the existing serialized library queue. Foreground operations interrupt them. Only current page generations and live detail requests may retry or publish. The [dialog](../src/makerhub/ui/preview.py) falls back to the CPU image if graphics initialization or drawing fails. Declining a preview leaves other file actions unchanged.
-- The worker command uses the installed Python interpreter with isolated module resolution. A future frozen release must provide a worker entry point and verify that it starts and is limited in the packaged environment. The two D9 probe builds did not exercise release packaging for MakerHub.
+- Source launches use isolated Python module resolution. The private Windows build launches `MakerHubPreview.exe` by absolute path next to `MakerHub.exe` with hidden, redirected standard streams. A missing or redirected worker gives a preview error. Both use the same one-shot parser, Windows job limits and cancellation deadline.
 
 ## Phase 5.5 bulk import plan
 
@@ -106,6 +106,12 @@ The shared library queue runs [production commands](../src/makerhub/services/pro
 - The [Settings panel](../src/makerhub/ui/automatic.py) checks for overdue work after activation and polls the local clock about every 15 seconds while enabled. Defer during dialogs and other commands. Run on the same single library queue as manual backup, imports, switching and restore. There is no separate process or operating-system task.
 - The [daily policy](../src/makerhub/domain/schedules.py) compares local calendar dates. Handle the most recent due date once, including a spring clock jump or long sleep. A date already handled stays handled if the clock moves back. Enabling starts at the next local time. Re-enabling skips disabled days.
 - The [scheduler](../src/makerhub/services/automatic.py) records a claim before creating a full backup. A failure prompts explicit retry or the next daily run. A forced run after the scheduled time covers that slot. A forced run before the scheduled time leaves it due later. A verified receipt is persisted separately before retention. The [storage rules](STORAGE.md#phase-9--automatic-backup) implement [D11](DECISIONS.md#d11--automatic-backups) without a library migration or new runtime dependency.
+
+## Phase 10 private Windows build
+
+The [PyInstaller spec](../release/MakerHub.spec) runs one dependency analysis for a windowed app and a separate console worker. Both share the packaged Python runtime under `_internal`. The frozen app excludes the complete installation directory from library and backup destinations. Alembic reads the migration environment and revision scripts beside the packaged storage module. Keep version metadata numeric for the existing backup reader. No schema change.
+
+The [build](../release/build.py) stages fresh files, inventories the runtime and licenses, checks the extracted archive and publishes nothing. A separate QA executable runs only in the disposable test copy. [Release evidence](RELEASE.md) distinguishes the actual Windows launcher, packaged service checks, source tests and pending clean-machine checks.
 
 ## Consistency, responsiveness and diagnostics
 

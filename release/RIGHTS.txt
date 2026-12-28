@@ -1,0 +1,10 @@
+MakerHub
+Private Windows evaluation build
+
+All rights reserved in MakerHub's own application code, artwork and documentation.
+No public license or permission to redistribute MakerHub is granted.
+
+Third-party components retain their own licenses. This notice does not restrict
+any rights granted under those licenses, including rights to replace or modify
+covered libraries and to reverse engineer for debugging those modifications.
+See THIRD-PARTY.txt and the licenses folder.

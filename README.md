@@ -1,6 +1,19 @@
 # MakerHub
 
-MakerHub 0.9.0 is an offline Windows desktop app for managing a manufacturing library. **Phase 9 is ready for review.** Start with [automatic backups](#review-automatic-backups). Earlier walkthroughs cover [Dashboard and Reports](#review-reports), [sales, returns and labels](#review-sales-and-labels), [production](#review-production), [bulk import](#review-bulk-import), [file previews](#review-file-previews), [the MVP](#review-the-mvp), [file management](#review-file-management) and [the catalog](#review-the-catalog).
+MakerHub 0.10.0 is an offline Windows desktop app for managing a manufacturing library. **Phase 10 is approved for private testing.** Start with the [TestSamples checklist](docs/TEST-CHECKLIST.md). This Windows 11 x64 build is unsigned. See the [user guide](docs/USER-GUIDE.md) and [verification results and open checks](docs/RELEASE.md).
+
+## Start the Windows app
+
+In this prepared workspace, open `dist\MakerHub-0.10.0-win-x64\MakerHub.exe`. The app and preview worker are already extracted. Keep the whole folder together. If using the ZIP, first choose **Extract All** into a new local folder. Python is included. The generated files stay local and are excluded from Git.
+
+For a first test, choose **Create library** in a separate local folder. Before opening an existing library, review [upgrade and recovery instructions](docs/USER-GUIDE.md#update-or-remove-the-app). Phase 9 libraries require no schema change. To avoid reopening a previous session, run this from the project directory in PowerShell.
+
+```powershell
+$reviewProfile = [System.IO.Directory]::CreateTempSubdirectory("makerhub-review-")
+.\dist\MakerHub-0.10.0-win-x64\MakerHub.exe --profile $reviewProfile.FullName
+```
+
+Try [bulk import](#review-bulk-import) or [automatic backups](#review-automatic-backups). Earlier walkthroughs cover [Dashboard and Reports](#review-reports), [sales, returns and labels](#review-sales-and-labels), [production](#review-production), [file previews](#review-file-previews), [the MVP](#review-the-mvp), [file management](#review-file-management) and [the catalog](#review-the-catalog).
 
 ## Run the prepared workspace
 
@@ -224,7 +237,7 @@ Run `.\.venv\Scripts\python.exe -m pytest -q -s tests/test_import_ui.py -k hundr
 
 Run `.\.venv\Scripts\python.exe -m pytest -q -s tests/benchmark_reports.py` for Dashboard, a 10,000-row workbook, daily totals and 50,000 stock movements in a temporary library.
 
-For a separate measurement of two pages of filtered results from 10,000 synthetic products, run `.\.venv\Scripts\python.exe -m pytest -q -s tests/benchmark_catalog.py`. The measurement excludes UI rendering and thumbnail work.
+For a measurement of two pages of filtered results from 10,000 synthetic products with 50,000 file revision records and a separate 256 MiB UI copy test, run `.\.venv\Scripts\python.exe -m pytest -q -s tests/benchmark_catalog.py`. The measurement excludes UI rendering and thumbnail work.
 
 Run `.\.venv\Scripts\python.exe -m pytest -q -s tests/benchmark_backup.py` for a separate, disposable 64 MiB snapshot, verification and restore timing. The [progress log](PROGRESS.md) records the current Windows checks.
 
@@ -243,6 +256,7 @@ Run `.\.venv\Scripts\python.exe -m pytest -q -s tests/benchmark_backup.py` for a
 | Phase 7 sales, returns and labels | [Workflow](docs/UI.md#sales-and-labels) · [Development prompt](prompts/07-sales-labels.md) |
 | Phase 8 dashboard, reports and exports | [Workflow](docs/UI.md#dashboard-and-reports) · [Development prompt](prompts/08-reports.md) |
 | Phase 9 automatic backups | [Workflow](docs/UI.md#automatic-backups) · [Development prompt](prompts/09-automatic-backup.md) |
+| Phase 10 private Windows build | [Guide](docs/USER-GUIDE.md) · [Release checks](docs/RELEASE.md) · [Development prompt](prompts/10-release.md) |
 | Risks, acceptance checks and order of work | [Roadmap](docs/ROADMAP.md) |
 
 Use [the progress log](PROGRESS.md) and [agent instructions](AGENTS.md) at the start of every session. Follow one numbered prompt per approved phase, beginning with [planning](prompts/00-planning.md). After an interruption use [the resume prompt](prompts/RESUME.md). Keep libraries, backups and private data outside the repository.

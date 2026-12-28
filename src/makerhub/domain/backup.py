@@ -8,7 +8,7 @@ from makerhub.domain.catalog import CatalogError
 from makerhub.domain.models import Library, Theme
 from makerhub.domain.schedules import Copy
 
-VERSION = "0.9.0"
+VERSION = "0.10.0"
 MVP = "0004_mvp"
 PRODUCTION = "0005_production"
 HEAD = "0006_sales"

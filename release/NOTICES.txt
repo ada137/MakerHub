@@ -1,0 +1,35 @@
+MakerHub third-party notices for private evaluation
+
+MakerHub uses Python and separately loaded Qt libraries with PySide6 and
+Shiboken. Qt and the Qt logo are trademarks of their respective owners.
+Qt modules in this package are intended for use under GNU LGPL version 3.
+See licenses/lgpl-3.0.txt and licenses/gpl-3.0.txt. The commercial reference
+included with the wheels is reproduced as supplied. No commercial Qt license
+is asserted. No Qt source changes were made for this build.
+
+The loaded Qt libraries are in _internal/PySide6. Keep the executable and
+library architecture, interfaces and dependencies compatible when replacing
+libraries. The application does not enforce a signature check on these files.
+The build inventory lists package versions. FILES.sha256 identifies the
+individual binaries, plugins and data shipped in this particular ZIP.
+The fonts used by the interface come from Windows. The MakerHub icon is
+original. The bundled Qt style and image plugins are separate components.
+
+Included license files come from the installed Python distribution, specific
+wheels and the GNU project. Additional native components include SQLite,
+OpenSSL, libffi, the Microsoft runtime, Qt PDF with PDFium, software OpenGL,
+Pillow codecs and the numerical libraries described in the NumPy notices.
+The PyInstaller bootloader is used under its distribution exception.
+
+This private evaluation package is not cleared for external distribution.
+Before any distribution, check notices for each native component and codec,
+including Qt PDF and its third-party code, confirm redistribution rights for
+the Windows runtime, and provide matching source and any required rebuild or
+replacement instructions for the covered libraries. Upstream project links
+are references only. They are not a source offer.
+
+https://doc.qt.io/qt-6/licensing.html
+https://doc.qt.io/qt-6/qtpdf-index.html
+https://www.qt.io/development/open-source-lgpl-obligations
+https://pyinstaller.org/en/stable/license.html
+https://www.python.org/downloads/source/

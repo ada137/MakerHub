@@ -4,8 +4,10 @@ import argparse
 from pathlib import Path
 import sys
 
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QMessageBox
 
+from makerhub.domain.backup import VERSION
 from makerhub.domain.models import LibraryError
 from makerhub.integrations.windows import LocalFolders, known_sync_roots, profile_directory
 from makerhub.services.automatic import AutomaticBackups
@@ -19,10 +21,15 @@ from makerhub.storage.profile import Events, Profile
 from makerhub.ui.window import MainWindow
 
 
-def build_window(app: QApplication, profile: Path, events: Events) -> MainWindow:
+def installation() -> Path:
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
     package = Path(__file__).resolve().parent
-    project = package.parent.parent if package.parent.name == "src" else package
-    folders = LocalFolders((project, Path(sys.prefix), profile, *known_sync_roots()))
+    return package.parent.parent if package.parent.name == "src" else package
+
+
+def build_window(app: QApplication, profile: Path, events: Events) -> MainWindow:
+    folders = LocalFolders((installation(), Path(sys.prefix), profile, *known_sync_roots()))
     manager = LibraryManager(LibraryStore(folders, Schema(), profile=profile), events)
     settings = Profile(profile)
     packages = Backups(folders, profile)
@@ -38,6 +45,9 @@ def main() -> int:
     args = parser.parse_args()
     app = QApplication([sys.argv[0]])
     app.setApplicationName("MakerHub")
+    app.setApplicationVersion(VERSION)
+    if getattr(sys, "frozen", False):
+        app.setWindowIcon(QIcon(str(Path(sys.prefix) / "MakerHub.ico")))
     try:
         folder = args.profile or profile_directory()
         if not folder.is_absolute() or len(folder.drive) != 2 or ".." in folder.parts:
