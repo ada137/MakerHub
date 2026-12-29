@@ -39,6 +39,12 @@ These decisions apply to the foundation in the requirements, architecture, schem
 
 **2026-12-21 · D9 approved.** The owner chose the smaller, faster Qt probe over PyVistaQt with VTK. The owner also approved Bambu Studio and standard embedded 3MF images to preserve the saved representation when photos are absent. Prefer the designated image and fall back to the first available plate. Full interactive 3MF geometry remains outside Phase 5. See [viewer notes](VIEWER.md), [requirements](REQUIREMENTS.md), [architecture](ARCHITECTURE.md) and [UI](UI.md).
 
+## Beta 1 preparation
+
+**2026-12-29.** The owner requested evaluation of a [source-based Windows setup](SETUP.md). A connected first install lets users obtain third-party binaries directly from their distributors. Keep the portable candidate private pending redistribution review. The experiment leaves the app, storage and D12 unchanged.
+
+**2026-12-28.** The owner approved preparing a [Windows pre-release](BETA-REVIEW.md) with no application features. Separate the beta ZIP and Windows resource versions from the numeric version used by existing backups. Preserve the earlier private ZIP. Prepare release notes, review redistribution, check for private build data and test disposable installations before seeking publication approval. Public source remains GPL-3.0-only. D13 is unchanged.
+
 ## Public source license
 
 **2026-12-28.** The owner requested public source and delegated the choice between MIT and GPLv3. Use [GPL-3.0-only](../LICENSE) for MakerHub's own code, documentation and artwork unless otherwise marked. This supersedes the source licensing portion of D12. Both licenses permit sales. GPLv3 preserves the source and redistribution rights of recipients of covered modified versions. Third-party materials retain their own terms.

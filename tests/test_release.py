@@ -1,5 +1,7 @@
 """Release boundaries. The full executable and ZIP checks run separately on Windows."""
 
+from hashlib import sha256
+from io import BytesIO
 import os
 from pathlib import Path
 import shutil
@@ -14,8 +16,10 @@ from makerhub.domain.backup import VERSION
 from makerhub.domain.catalog import CatalogError
 from makerhub.integrations.preview_process import worker_command
 from makerhub.storage.database import MIGRATIONS
-from release.build import archive
+from release import qt_sources
+from release.build import archive, candidate_name
 from release.inventory import INVENTORY, MODULES, ROOT, manifest, validate
+from release.privacy import inspect_bytes, markers
 from release.smoke import child_environment
 
 
@@ -29,12 +33,49 @@ def test_source_and_packaged_license_agree() -> None:
         assert project["license"] in (ROOT / "release" / filename).read_text(encoding="utf-8")
 
 
+def test_source_download_pin_and_retry(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    class Response(BytesIO):
+        def geturl(self) -> str:
+            return "https://example.invalid/fixture"
+
+    calls = []
+
+    def download(url: str, timeout: int) -> Response:
+        calls.append(url)
+        return Response(b"bad" if len(calls) == 1 else b"ok")
+
+    monkeypatch.setattr(qt_sources, "urlopen", download)
+    monkeypatch.setattr(qt_sources, "SOURCES", {"test/file.tar.xz": sha256(b"ok").hexdigest()})
+    target = tmp_path / "file.tar.xz"
+    with pytest.raises(ValueError, match="digest mismatch"):
+        qt_sources.collect(tmp_path)
+    assert not list(tmp_path.iterdir())
+    qt_sources.collect(tmp_path)
+    qt_sources.collect(tmp_path)
+    assert target.read_bytes() == b"ok"
+    target.write_bytes(b"other")
+    with pytest.raises(ValueError, match="Preserved"):
+        qt_sources.collect(tmp_path)
+    assert target.read_bytes() == b"other" and len(calls) == 2
+
+
 def test_release_version_and_source_worker() -> None:
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     assert VERSION == project["project"]["version"]
+    assert candidate_name() == f"MakerHub-{VERSION}-beta.1-win-x64.zip"
     assert worker_command("OBJ", True) == [
         sys.executable, "-I", "-m", "makerhub.integrations.preview_worker", "OBJ", "view",
     ]
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-16-le"])
+def test_release_privacy_markers(encoding: str) -> None:
+    patterns = markers(Path(r"C:\Users\Tester"), Path(r"D:\Workshop\App"))
+    inspect_bytes(b"makerhub/ui/window.py", patterns, "sample")
+    for text in (r"c:\USERS\tester\file", "D:/Workshop/App", r"C:\\Users\\Tester", "MakerHub_TestData"):
+        with pytest.raises(ValueError, match="Local build marker found in sample") as error:
+            inspect_bytes(text.encode(encoding), patterns, "sample")
+        assert text not in str(error.value)
 
 
 def test_frozen_install_and_worker_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

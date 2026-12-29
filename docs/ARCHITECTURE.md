@@ -107,6 +107,12 @@ The shared library queue runs [production commands](../src/makerhub/services/pro
 - The [daily policy](../src/makerhub/domain/schedules.py) compares local calendar dates. Handle the most recent due date once, including a spring clock jump or long sleep. A date already handled stays handled if the clock moves back. Enabling starts at the next local time. Re-enabling skips disabled days.
 - The [scheduler](../src/makerhub/services/automatic.py) records a claim before creating a full backup. A failure prompts explicit retry or the next daily run. A forced run after the scheduled time covers that slot. A forced run before the scheduled time leaves it due later. A verified receipt is persisted separately before retention. The [storage rules](STORAGE.md#phase-9--automatic-backup) implement [D11](DECISIONS.md#d11--automatic-backups) without a library migration or new runtime dependency.
 
+## Beta 1 packaging
+
+The experimental [source setup](SETUP.md) is built from a reviewed Git checkout with `python -m release.setup_archive`. It includes tracked MakerHub Python modules and a fixed list of support files. It writes a new ZIP and SHA-256 file in dist. The Windows script verifies uv, requests private CPython and runs [the installer](../release/install.py). Each release gets its own virtual environment. The installer writes its receipt only after verifying dependencies, application imports, the launcher and migrations. Starting the installed app uses the normal profile. Setup does not open a library.
+
+Use the numeric application version plus the beta number from pyproject.toml for the ZIP name and Windows resource strings. Preserve the numeric application and backup contracts. Rely on Windows 11 for the system UCRT. The [build scan](../release/privacy.py) inspects the stage and embedded modules before archiving. The [source collector](../release/qt_sources.py) runs separately on a connected build host. Neither tool is part of the application. Review [binary distribution requirements](BETA-REVIEW.md) independently of the earlier private build.
+
 ## Phase 10 private Windows build
 
 The [PyInstaller spec](../release/MakerHub.spec) runs one dependency analysis for a windowed app and a separate console worker. Both share the packaged Python runtime under `_internal`. The frozen app excludes the complete installation directory from library and backup destinations. Alembic reads the migration environment and revision scripts beside the packaged storage module. Keep version metadata numeric for the existing backup reader. No schema change.

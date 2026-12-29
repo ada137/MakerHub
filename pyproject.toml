@@ -29,6 +29,9 @@ makerhub = "makerhub.app:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.makerhub]
+beta = 1
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 qt_api = "pyside6"

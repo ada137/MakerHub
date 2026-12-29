@@ -1,12 +1,12 @@
 # MakerHub for Windows
 
-Private test build · Windows 11 x64 · English · Works offline
+0.10.0 Beta 1 · Windows 11 x64 · English · Works offline
 
 ## Open MakerHub
 
-1. Close any running MakerHub window. In File Explorer, right-click the ZIP and choose Extract All. Pick a new, short local path outside synced folders and libraries. Keep the whole versioned folder together.
-2. Open that folder and double-click MakerHub.exe. No Python installation or internet connection is needed. MakerHubPreview.exe runs automatically for previews. Keep it and the _internal folder beside the app.
-3. This build is unsigned. Use only the private copy you trust. If Windows blocks it, check the source and the ZIP checksum with the owner. Leave Windows protections enabled.
+1. Close any running MakerHub window. This beta is unsigned. Check the ZIP's SHA-256 against the checksum from the trusted release source before extracting. If the values differ or Windows blocks the app, stop and report the issue. Leave Windows protections enabled.
+2. In File Explorer, right-click the ZIP and choose Extract All. Pick a new, short local path outside synced folders and libraries. Keep the whole versioned folder together.
+3. **Setup ZIP** users should follow `docs/SETUP.md` and run **Install MakerHub.cmd** with an internet connection. Afterwards, open the installed shortcut offline. **Portable ZIP** testers can double-click **MakerHub.exe** offline. Keep MakerHubPreview.exe and the _internal folder beside the portable app.
 4. Choose Create library. Enter a new name such as Workshop test and choose an existing parent folder on a fixed local NTFS drive. Store it separately from the program, Windows settings, OneDrive and other sync locations. Use a disposable library for your first run.
 
 Open library expects a complete library folder. Keep the database, marker, lock file, assets and photos together. Never edit these files directly. Only one session can use the library at once. Library details shows the active path. Switch library lets you change it.
@@ -43,6 +43,10 @@ For scheduled copies, open Settings → Automatic backups → Set up…. Choose 
 4. If interrupted, preserve both folders and any recovery files. Confirm which folder you are opening. Never delete a lock file to force access. If a package fails verification, try a separate verified copy.
 
 ## Update or remove the app
+
+If you ran **Install MakerHub.cmd**, follow the update and removal steps in `docs/SETUP.md`. Removing the extracted setup files leaves the installed app in place. The backup and database precautions below apply to both editions.
+
+### Portable edition
 
 Make and test a backup in the previous version before updating. For an older version without backups, close it and keep a complete separate copy of the library folder. Close MakerHub, keep the old program folder and extract the new ZIP to a different folder. Open the new executable. If prompted about a database upgrade, check the path and backup first. Cancelling leaves the original database alone.
 

@@ -2,6 +2,8 @@
 
 **Private owner evaluation only.** The [D12 build](DECISIONS.md#d12--windows-release) predates the [GPLv3 source license](DECISIONS.md#public-source-license). The original ZIP retains the old notice. New builds use the updated license metadata and will have different checksums. This candidate is unsigned and local. The owner has not authorized distribution. See the [offline user guide](USER-GUIDE.md) and [verification history](../PROGRESS.md).
 
+For the later GPL-licensed candidate and release drafts, see the [Beta 1 review](BETA-REVIEW.md). The measurements below describe the earlier private build.
+
 ## Candidate on 2026-12-28
 
 - `dist\MakerHub-0.10.0-win-x64.zip` contains one folder with the same base name. It is 83,388,051 bytes compressed and 178,352,327 bytes extracted, including notices. Keep all 268 files together. Open `MakerHub.exe`. The app launches the second executable for previews.
@@ -20,7 +22,7 @@ Use a fresh Windows 11 x64 checkout with the [prepared development environment](
 .\.tools\release-env\Scripts\python.exe -m release.build
 ```
 
-[Build logic](../release/build.py) stages each attempt in a new `build\private-*` directory. Preserve earlier ZIP and checksum files elsewhere before reusing a version. The build refuses to replace them. Use [the spec](../release/MakerHub.spec) with the hash-pinned [packaging dependencies](../requirements/release.txt). No extra dependency is required to run the extracted app.
+[Build logic](../release/build.py) now stages the beta in a new `build\beta-*` directory and creates a separate `-beta.1-win-x64.zip` candidate. Preserve earlier ZIP and checksum files elsewhere before reusing a version. The build refuses to replace them. Use [the spec](../release/MakerHub.spec) with the hash-pinned [packaging dependencies](../requirements/release.txt). No extra dependency is required to run the extracted app.
 
 PyInstaller reported three optional hidden imports on this machine. MakerHub uses the standard SQLite driver and local clock handling. It has no MySQL, legacy pysqlite2 or named timezone requirement. The missing `MySQLdb`, `pysqlite2` and `tzdata` imports did not block the checks below. Reassess warnings when dependencies change.
 

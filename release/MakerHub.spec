@@ -10,8 +10,11 @@ here = Path(SPECPATH)
 root = here.parent
 src = root / "src"
 package = src / "makerhub"
-version = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
-numbers = (*map(int, version.split(".")), 0)
+config = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+base_version = config["project"]["version"]
+beta = config["tool"]["makerhub"]["beta"]
+version = f"{base_version}-beta.{beta}"
+numbers = (*map(int, base_version.split(".")), beta)
 icon = Path(workpath) / "MakerHub.ico"
 sys.path.insert(0, str(here))
 from artwork import draw_icon
@@ -34,6 +37,9 @@ a = Analysis(
 # Virtual Keyboard plugin or its QML/Quick stack. No TLS or TUIO plugins.
 def needed(name):
     p = Path(name)
+    # Windows 11 always uses the system Universal CRT.
+    if p.name.lower() == "ucrtbase.dll" or p.name.lower().startswith("api-ms-win-"):
+        return False
     if p.name.startswith(("Qt6Qml", "Qt6Quick", "Qt6VirtualKeyboard")):
         return False
     if "plugins" in p.parts:

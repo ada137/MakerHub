@@ -22,7 +22,9 @@ MakerHub tracks workshop activity. You still use your own design, slicing and ma
 
 ## Project status
 
-**Version 0.10.0** targets Windows 11 x64. The unsigned Windows package is still under private evaluation. A source checkout does not include an executable or sample library. See the [release checks](docs/RELEASE.md) for known gaps.
+**Version 0.10.0 Beta 1** targets Windows 11 x64. Use a test library and copies of your designs while evaluating the beta. Back up any existing library before opening it.
+
+Look for **MakerHub-0.10.0-beta.1-setup-win-x64.zip** under [Releases](https://github.com/ada137/MakerHub/releases). Follow the [Windows setup guide](docs/SETUP.md) to verify the checksum, extract the ZIP and run **Install MakerHub.cmd**. This unsigned script downloads a private copy of Python and the required packages for your account, then offers a desktop shortcut. Allow several hundred MB of downloads and 2 GB of disk space. MakerHub works offline after setup.
 
 ## How MakerHub was built
 

@@ -1,4 +1,4 @@
-MakerHub third-party notices for private evaluation
+MakerHub third-party notices for local beta evaluation
 
 MakerHub uses Python and separately loaded Qt libraries with PySide6 and
 Shiboken. Qt and the Qt logo are trademarks of their respective owners.
@@ -21,7 +21,7 @@ OpenSSL, libffi, the Microsoft runtime, Qt PDF with PDFium, software OpenGL,
 Pillow codecs and the numerical libraries described in the NumPy notices.
 The PyInstaller bootloader is used under its distribution exception.
 
-This private evaluation package is not cleared for external distribution.
+This beta candidate is not cleared for external distribution.
 Before any distribution, check notices for each native component and codec,
 including Qt PDF and its third-party code, confirm redistribution rights for
 the Windows runtime, and provide matching source and any required rebuild or

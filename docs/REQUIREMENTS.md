@@ -1,6 +1,10 @@
 # MakerHub — Product specification
 The owner approved [D1-D12](DECISIONS.md) and requested [public source](DECISIONS.md#public-source-license). All UI and project documentation in English.
 
+The [Beta 1 decision](DECISIONS.md#beta-1-preparation) adds local release preparation only. Require a distinct Windows candidate and checksum, packaged workflow and privacy checks, matching source and notices, and a separate distribution decision.
+
+Evaluate [per-user setup](SETUP.md) on Windows 11 x64 without administrator rights or preinstalled Python. Require an explicit prompt, checked downloads, offline use after setup, an optional shortcut and preservation of existing installations and libraries.
+
 ## Product and scope
 Local-first, offline, single-user Windows desktop application for digital manufacturing assets and physical inventory. Support 3D printing, laser engraving, laser cutting, CNC and user-defined technologies; a product may use several technologies. No accounts, mandatory cloud, machine control, scraping or marketplace integration. MVP includes catalog, file management, basic stock, costs and manual backup. Later milestones deliver all advanced features below.
 
