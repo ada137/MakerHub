@@ -7,7 +7,7 @@ from uuid import UUID
 from sqlalchemy import Connection
 
 from makerhub.domain.assets import MAX_BYTES, Meter, identity, managed_path
-from makerhub.domain.backup import Contents, ENTRY_LIMIT, HEAD, MVP, Member
+from makerhub.domain.backup import Contents, ENTRY_LIMIT, HEAD, MVP, SALES, Member
 from makerhub.domain.catalog import CatalogError, key
 from makerhub.domain.costing import MVP_UNITS, UNITS, estimate
 from makerhub.domain.inventory import check_balance
@@ -60,7 +60,8 @@ def _ledger(db: Connection, meter: Meter) -> None:
             require(not any(balance for (_, loc), balance in amounts.items() if loc == lid))
 
 
-def _costs(db: Connection, meter: Meter, current: bool) -> None:
+def _costs(db: Connection, meter: Meter, revision: str) -> None:
+    current = revision != MVP
     unit, locked = currency(db)
     require({k: (d, factor) for k, d, factor in db.exec_driver_sql("SELECT * FROM unit")} == (UNITS if current else MVP_UNITS))
     if not locked:
@@ -71,9 +72,11 @@ def _costs(db: Connection, meter: Meter, current: bool) -> None:
         meter.tick()
         batch = read_batch(db, sid)
         if batch.good == 0:
-            require(current and db.exec_driver_sql(
-                "SELECT 1 FROM production_job WHERE sheet_id=? AND good=0", (sid,)
-            ).first() is not None)
+            require(current)
+            owner = db.exec_driver_sql("SELECT 1 FROM production_job WHERE sheet_id=? AND good=0", (sid,)).first()
+            require(owner is not None or (revision == HEAD and db.exec_driver_sql(
+                "SELECT 1 FROM job_cost c JOIN production_job j ON c.job_id=j.id WHERE c.sheet_id=? AND j.good=0",
+                (sid,)).first() is not None))
             require(db.exec_driver_sql("SELECT 1 FROM product_cost WHERE sheet_id=?", (sid,)).first() is None)
         require(not batch.monetary or (locked and code == unit.code))
         result = estimate(batch, unit)
@@ -133,10 +136,10 @@ def inspect_database(path: Path, expected: UUID, meter: Meter, revision: str = H
             files, links = _references(db)
             require(len(files) == counts["asset_revision"] + counts["product_image"])
             _ledger(db, meter)
-            _costs(db, meter, revision != MVP)
+            _costs(db, meter, revision)
             if revision != MVP:
-                validate_production(db, meter)
-            if revision == HEAD:
+                validate_production(db, meter, refreshed=revision == HEAD)
+            if revision in (SALES, HEAD):
                 validate_sales(db, meter)
             return Contents(tuple(sorted(counts.items())), files, links)
         finally:

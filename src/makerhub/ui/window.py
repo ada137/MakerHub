@@ -19,6 +19,8 @@ from makerhub.domain.catalog import CatalogError
 from makerhub.ui.browser import Browser
 from makerhub.ui.inventory import CurrencyDialog, Inventory
 from makerhub.ui.production import ProductionPanel
+from makerhub.ui.production_costs import ProductionPreferences
+from makerhub.ui.resource_forms import edit
 from makerhub.ui.reports import DashboardPanel, ReportsPanel
 from makerhub.ui.sales import SalesPanel
 from makerhub.ui.resources import Machines, Materials
@@ -154,6 +156,7 @@ class MainWindow(QMainWindow):
             self.surface.addWidget(page)
             nav.clicked.connect(lambda checked=False, p=page: self._work(p))
 
+        self.settings.production.clicked.connect(self._production_settings)
         self.settings.currency.clicked.connect(self._currency)
         workspace = QVBoxLayout()
         self.warning = label("", "notice", wrap=True)
@@ -316,9 +319,18 @@ class MainWindow(QMainWindow):
         self.settings_nav.click()
         QTimer.singleShot(0, self, lambda: self.scroller.ensureWidgetVisible(self.automatic))
 
+    def _production_settings(self) -> None:
+        prod = self.manager.catalog.production
+        try:
+            dialog = ProductionPreferences(self, self.jobs.call(self, prod.settings))
+            edit(dialog, dialog.value, self.jobs, prod.save_settings)
+        except CatalogError as exc:
+            self._warn(str(exc))
+
     def _settings(self) -> None:
         self._show(self.settings)
         self.recovery.refresh(self.current is not None)
+        self.settings.production.setVisible(bool(self.current))
         self.settings.currency.setVisible(bool(self.current))
         if self.current:
             try:

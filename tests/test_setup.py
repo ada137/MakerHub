@@ -4,6 +4,7 @@ from hashlib import file_digest
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 from zipfile import ZipFile
 
@@ -14,7 +15,26 @@ from release.inventory import ROOT
 
 
 @pytest.mark.skipif(not (ROOT / ".git").exists(), reason="Packaging requires a Git checkout")
-def test_setup_archive_contains_source_only(tmp_path: Path) -> None:
+def test_setup_archive_contains_source_only(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Exercise git ls-files with the proposed source set even before it is committed.
+    # Never stage files in the developer's repository or include unrelated scratch files.
+    additions = (
+        "src/makerhub/storage/migrations/versions/0007_job_progress.py",
+        "src/makerhub/domain/job_costs.py",
+        "src/makerhub/storage/job_costs.py",
+        "src/makerhub/ui/production_costs.py",
+    )
+    fixture = tmp_path / "source"
+    for relative in set(setup_archive.payload()).union(additions):
+        target = fixture / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / relative, target)
+    for variable in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+        monkeypatch.delenv(variable, raising=False)
+    subprocess.run(["git", "init", "--quiet"], cwd=fixture, check=True)
+    subprocess.run(["git", "add", "--", "src/makerhub"], cwd=fixture, check=True)
+    (fixture / "src/makerhub/unreviewed.py").write_text("raise RuntimeError")
+    monkeypatch.setattr(setup_archive, "SOURCE", fixture)
     package = setup_archive.build(tmp_path)
     with ZipFile(package) as archive:
         files = archive.namelist()
@@ -23,6 +43,9 @@ def test_setup_archive_contains_source_only(tmp_path: Path) -> None:
         assert all(Path(path).suffix in {"", ".cmd", ".md", ".py", ".toml", ".txt"} for path in files)
         assert f"{package.stem}/release/install.py" in files
         assert f"{package.stem}/src/makerhub/storage/migrations/versions/0006_sales.py" in files
+        for relative in additions:
+            assert archive.read(f"{package.stem}/{relative}") == (ROOT / relative).read_bytes()
+        assert f"{package.stem}/src/makerhub/unreviewed.py" not in files
         assert f"{package.stem}/requirements/development.txt" not in files
         assert archive.read(f"{package.stem}/LICENSE") == (ROOT / "LICENSE").read_bytes()
     with package.open("rb") as stream:
@@ -85,4 +108,5 @@ def test_setup_refuses_bad_cached_tool(tmp_path: Path) -> None:
     result = subprocess.run(["cmd.exe", "/d", "/c", "Install MakerHub.cmd"],
                             input=b"Y", capture_output=True, timeout=30, cwd=ROOT, env=env)
     assert result.returncode != 0 and b"Unexpected uv executable" in result.stderr
-    assert uv.read_bytes() == b"fixture" and not (destination / "runtime").exists()
+    assert uv.read_bytes() == b"fixture"
+    assert not (destination / "runtime").exists()

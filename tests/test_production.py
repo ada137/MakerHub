@@ -11,7 +11,8 @@ from makerhub.domain.catalog import CatalogError, Metadata
 from makerhub.domain.costing import SCALE, Costs, Currency, Material
 from makerhub.domain.inventory import MAX_INT, Movement
 from makerhub.domain.production import (
-    Actuals, Equipment, Ingredient, MaterialMove, MaterialProfile, Step, Use, Work, convert_price, display_amount, quantity,
+    Actuals, Equipment, Ingredient, MaterialMove, MaterialProfile, Progress, Step, Use, Work,
+    convert_price, display_amount, quantity,
 )
 from makerhub.services.catalog import Catalog
 from makerhub.storage.database import DATABASE, transaction
@@ -85,7 +86,7 @@ def example(catalog: Catalog, opening: int = 200):
     job = prod.schedule(recipe.id, 5, lid, date(2026, 9, 1))
     steps = (Work(recipe.steps[0].id, printer, 5400, "0.16 mm", (Use(mid, lid, 125*SCALE),), 5*SCALE),
              Work(recipe.steps[1].id, None, 300, "Trim", (Use(mid, lid, 25*SCALE),)))
-    return job, Actuals(4, 1, steps, 3000, 500), mid, printer
+    return job, Actuals(4, 1, steps, 3000, 500, note="One rejected"), mid, printer
 
 
 def test_completion_once_snapshot_and_correction(catalog: Catalog) -> None:
@@ -155,7 +156,7 @@ def test_shortage_stale_review_and_rejects(catalog: Catalog) -> None:
     with pytest.raises(CatalogError, match="changed"):
         prod.complete(job.id, actual, expected=old)
     prod.save_machine(machine)
-    for invalid in (replace(actual, good=0, rejected=0), replace(actual, good=0),
+    for invalid in (replace(actual, good=0, rejected=0), replace(actual, good=0, note=""),
                     replace(actual, steps=actual.steps[::-1])):
         with pytest.raises(CatalogError):
             prod.complete(job.id, invalid)
@@ -194,21 +195,31 @@ def test_version_and_revision_pins(tmp_path: Path, catalog: Catalog) -> None:
     assert len(prod.recipes(pid)) == 2 and not prod.recipes(second)
 
 
-def test_failure_rolls_back_and_reopens(tmp_path: Path, store: LibraryStore) -> None:
+@pytest.mark.parametrize("already_saved", [0, 2])
+def test_failure_rolls_back_and_reopens(tmp_path: Path, store: LibraryStore, already_saved: int) -> None:
     session = store.acquire(tmp_path, name="Workshop")
     root = session.library.location.root
     try:
         job, data, mid, _ = example(session.catalog)
         prod = session.catalog.production
+        if already_saved:
+            job = prod.save_progress(Progress(job, already_saved, 0))
+        before = session.catalog.workshop.stock(job.product)
         with transaction(root / DATABASE, write=True) as db:
             db.exec_driver_sql("""CREATE TRIGGER simulate_error BEFORE UPDATE ON production_job
                 BEGIN SELECT RAISE(ABORT,'disk error'); END""")
         with pytest.raises(IntegrityError):
+            prod.save_progress(Progress(job, 3, 0))
+        assert prod.jobs() == (job,) and session.catalog.workshop.stock(job.product) == before
+        with pytest.raises(IntegrityError):
             prod.complete(job.id, data)
+        assert session.catalog.workshop.stock(job.product) == before
         assert prod.resources().supply(mid).total == 200*SCALE and prod.jobs() == (job,)
         with transaction(root / DATABASE, write=True) as db:
             db.exec_driver_sql("DROP TRIGGER simulate_error")
-            for table in ("job_step", "job_consumption", "cost_sheet", "stock_movement"):
+            for table in ("stock_movement", "job_output"):
+                assert db.exec_driver_sql(f"SELECT count(*) FROM {table}").scalar_one() == len(before.entries)
+            for table in ("job_step", "job_consumption", "cost_sheet"):
                 assert not db.exec_driver_sql(f"SELECT 1 FROM {table}").first()
         saved = prod.complete(job.id, data)
     finally:

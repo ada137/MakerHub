@@ -162,10 +162,15 @@ With a library open, **Materials**, **Machines** and **Production** are sidebar 
 | Materials | See the total, price unit, status, supplier and balances by location. **Record movement…** previews the selected location. The history shows a running total for the material. **Reverse…** is for independent movements. A job entry points back to Production. |
 | Machines | Enter a technology, model, nominal power, hourly rate, electricity option and notes. Archive and restore keep past records available. |
 | Product → Production | Choose a version, create another recipe or start a **New version…**. Use **Add step…**, **Edit step…**, **Up**, **Down** and **Remove**. Each step offers per-piece material inputs and specific managed revisions. |
-| Plan job | Review the steps, settings and file revisions. Confirm the date, quantity and destination before saving. Planned jobs appear first. |
-| Complete | Check **Output and costs**, then each numbered step. Specify actual time and total consumption, adding lines for split locations. The electricity field is available only for machines charged separately. |
-| Review completion | Read the balance changes, costs, gaps and actual settings. **Cancel** returns to the edited values. **Complete job** saves all effects together. |
-| View record | Read frozen inputs and costs. **Use as estimate…** asks before selecting a cost. **Reverse job…** previews the original locations, explains the effect on the estimate and requires a reason. Reversed rows remain visible. |
+| Plan job | Select a product, positive target, date and stock location. Choose **No recipe** or a saved version. Review the optional estimate. Use **Edit job** to change the plan. |
+| Selected job | Enter cumulative accepted and rejected quantities. Review the signed inventory change and remaining target. Save, discard or stay on the row when leaving edited totals. **Start** permits zero accepted. |
+| Edit recipe | Default to **This job only**. Review estimates and pinned revisions. A new shared version can update explicitly selected untouched plans. |
+| Complete or Record production | Check **Output**, each step or **Actual inputs**, and **Costs** if enabled. Verify time, actual consumption and split locations. **Finish early** suggests an editable reason. |
+| Review completion | Read the balance changes and actual settings. **Cancel** returns to the edited values. **Complete job** saves all remaining effects together. |
+| More actions | Change product before starting. Cancel or delete an unfinished job after confirmation. Stock history changes the delete option to recoverable **Delete from list**. Use **Show** to find cancelled, archived or reversed records. |
+| View record | Read frozen inputs and dated price revisions. **Use as estimate** asks before adopting a unit cost. **Reverse job** previews net changes and requires a reason. **Save as recipe** opens a draft for review. |
+| Inventory | Remove with a reason, record personal use, gifts or testing, or open the sale form for the selected item. |
+| Settings → Production | Configure the six library preferences in the [approved plan](PRODUCTION-PLAN.md). |
 
 Try the [resin walkthrough](../README.md#review-production) in a disposable library.
 

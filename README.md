@@ -137,7 +137,7 @@ A price change leaves the saved sale and refund intact. An outstanding sale with
 ### Check the other reports
 
 - **Stock on hand** and **Material stock** show current balances by location. Each row repeats the item's overall status and threshold. Use **Stock movements** and **Material movements** for signed changes over a date range.
-- Follow the [production walkthrough](#review-production). Check **Production** for one completed job with good and rejected pieces, time in seconds and saved batch cost. A reversal subtracts those values on its own date.
+- Follow the [production walkthrough](#review-production). In **Production**, the **Good** column shows each accepted stock change on its posting date. Check the completion row for rejects, time in seconds and the latest batch cost. A reversal removes the net output and offsets the completed batch on the reversal date.
 - **Material use** shows consumption as positive and corrections as negative. Job steps and standalone use count once each. Daily totals keep g, mL, mm² and pieces separate. Current material stock uses the unit chosen for each material.
 
 ### Save a report
@@ -148,7 +148,7 @@ Excel files preserve text as text. For CSV, import as UTF-8 with a comma delimit
 
 ## Review sales and labels
 
-Use a **new test library** with default CZK and two decimal places. For an existing library, [keep a verified backup before upgrading](#review-production). Through Phase 6, opening an older folder asks for approval to upgrade it to `0006_sales`. You can also restore a backup from Phases 4–6 to a separate folder. Only the restored copy is upgraded.
+Use a **new test library** with default CZK and two decimal places. For an existing library, [keep a verified backup before upgrading](#review-production). The refreshed source asks for approval to upgrade older folders to `0007_job_progress`. You can also restore an older backup from Phase 4 onward to a separate folder. Only the restored copy is upgraded.
 
 ### Test a label
 
@@ -172,16 +172,26 @@ Use a **new test library** and a product with no finished stock. No printer conn
 
 **Upgrading an existing library** requires approval in the app. Before upgrading, keep a separate complete copy of the closed library or make a verified backup in the previous version. The upgrade saves a database snapshot under `recovery`. This snapshot excludes photos and files. Earlier versions may no longer open an upgraded library. To try an existing backup without upgrading the original, use **Settings → Restore…** and choose a new folder.
 
+### Quick jobs in the refreshed source
+
+These changes are for source review. Previously packaged builds retain their original workflow. See the [production guide](docs/USER-GUIDE.md#plan-and-record-production) and [approval plan](docs/PRODUCTION-PLAN.md).
+
+- Plan five pieces with **No recipe**. Save three accepted and one rejected twice. Expect 60% progress and three on hand. Increase rejects alone and verify progress is unchanged. At five accepted the job stays open. Correct to four with a reason.
+- Plan 100 of another product. Save 25, record a sale of ten from Inventory, then save 45. Expect 35 on hand. Finish early without changing the target. Check the differences in Reports, then review the batch cost history. Use **Show** to find closed or cancelled jobs.
+- In **Settings → Production**, try requiring a recipe or estimate, toggling cost tracking and requiring actual consumption or time. Try **Record production** with a third product. Test a private recipe edit before publishing to selected plans.
+
+### Resin example
+
 1. In **Materials → New material**, enter **Grey resin**, type **UV resin**, unit **L**, price **500**, low at **0.1** and location **Default**. Save, then choose **Record movement… → Opening**. Enter **250 mL**. The available stock is now **0.25 L**.
 2. In **Machines → New machine**, enter **Resin printer**, technology **SLA**, power **100 W** and hourly rate **20**. Leave **Hourly rate includes electricity** clear.
 3. Open the product in **Library → Production → New recipe…**. Name it **Resin batch**. Add a **Print** step using the printer for **2 h**. Add **25 mL** of Grey resin per piece. If you have a managed file, you can tick a specific revision here. Add a second, manual **Wash** step. Save the recipe.
 4. Choose **Plan job…** for **5** pieces at Default. Check the date before saving. Planning leaves stock unchanged. Return to the job from the **Production** sidebar or the product tab.
-5. Choose **Complete…**. Enter **4** good and **1** rejected. Leave extras at zero. On **1. Print**, enter electricity **5** CZK/kWh. Select the resin line and **Edit…** the planned **125 mL** to **150 mL** to include waste.
-6. Choose **Review completion**. Expect **100 mL** of resin left, **4** pieces in stock, **116 CZK** per batch and **29 CZK** per good piece. The batch includes 75 CZK resin, 40 CZK machine time and 1 CZK electricity. **Cancel** returns to the form without posting. Choose **Complete job** to record everything together.
-7. Check **Materials** for the low-stock alert. Change the resin price, then reopen **Production → View record…**. The original costs stay the same. **Use as estimate…** is optional. It selects a known unit cost while keeping the manual cost and sale price.
+5. Choose **Complete…**. Enter **4** accepted and **1** rejected. Explain the shortfall, for example **One failed print**. Leave extras at zero. On **1. Print**, enter electricity **5** CZK/kWh. Select the resin line and **Edit…** the planned **125 mL** to **150 mL** to include waste.
+6. Choose **Review completion**. Expect **100 mL** of resin left, **4** pieces in stock, **116 CZK** per batch and **29 CZK** per accepted piece. The batch includes 75 CZK resin, 40 CZK machine time and 1 CZK electricity. **Cancel** returns to the form without posting. Choose **Complete job** to record everything together.
+7. Check **Materials** for the low-stock alert. Change the resin price, then choose **Production → Show → Completed → View record…**. The original costs stay the same. **Use as estimate…** is optional. It selects a known unit cost while keeping the manual cost and sale price.
 8. To correct the example, choose **Reverse job…**, check each balance and give a reason. Expect 250 mL of resin and zero finished pieces. Reversal retains the record and any estimate you separately selected. If needed, change that choice under **Costs**. Record a replacement as a new job.
 
-A shortage blocks all changes, including a reversal that would take finished stock below zero. Missing prices give an unknown cost. If all pieces are rejected, record zero good and five rejected. The job still uses materials and has no cost per good piece. A different total output needs a note.
+A shortage blocks all changes, including a reversal that would take finished stock below zero. Missing prices give an unknown cost. If all pieces are rejected, record zero accepted and five rejected. The job still uses the recorded materials and has no cost per accepted piece. A different accepted count from the target needs a note.
 
 ## Review bulk import
 
@@ -246,7 +256,7 @@ Expect **114.50 CZK per batch** and **28.63 CZK per unit**. Choose **Unit prices
 4. Check the active path in **Library details**. Restart, open the product and compare the cover, current versions, stock, history, estimate, manual cost and sale price. **Switch library** lets you reopen the original. The two copies have the same library ID and independent contents.
 5. If the original cannot open, choose **Settings → Restore…** from the chooser and use **Open restored library**. An interrupted switch returns to the chooser. Keep both folders and verify their paths before opening either one.
 
-**Older libraries** through Phase 6 prompt before upgrading to `0006_sales`. Cancel leaves the database unchanged. See [the upgrade instructions](#review-production) before opening an existing library.
+**Older libraries** prompt before upgrading to `0007_job_progress` in the refreshed source. Cancel leaves the database unchanged. See [the upgrade instructions](#review-production) before opening an existing library.
 
 ## Review file management
 

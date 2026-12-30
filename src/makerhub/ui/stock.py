@@ -18,8 +18,9 @@ from makerhub.ui.widgets import ChoiceBox, ElidedLabel, button, label
 
 
 class MovementDialog(Form):
-    def __init__(self, parent: QWidget, pid: str, stock: Stock, selected: str) -> None:
-        super().__init__(parent, "Record movement", 515, 460)
+    def __init__(self, parent: QWidget, pid: str, stock: Stock, selected: str, *, removal: str = "") -> None:
+        super().__init__(parent, removal or "Record movement", 515, 460)
+        self.removal = removal
         self.pid, self.stock, self.operation = pid, stock, uuid4().hex
         fields = QFormLayout()
         self.body.addLayout(fields)
@@ -49,7 +50,13 @@ class MovementDialog(Form):
         self.body.addWidget(self.preview)
         self.info = label("", "muted", wrap=True)
         self.body.addWidget(self.info)
-        self.buttons("Record movement")
+        self.buttons("Remove from stock" if removal else "Record movement")
+        if removal:
+            reason = {"Remove from stock": "adjustment", "Personal use": "use",
+                      "Gift": "gift", "Prototype / testing": "use"}[removal]
+            self.reason.setCurrentIndex(self.reason.findData(reason))
+            self.reason.setEnabled(False)
+            self.direction.setCurrentIndex(self.direction.findData("remove"))
         for box in (self.place, self.reason, self.direction):
             box.currentIndexChanged.connect(self._update)
         self.amount.textChanged.connect(self._update)
@@ -61,12 +68,15 @@ class MovementDialog(Form):
         qty = parse(self.amount.text(), 0, "quantity") or 0
         if reason in OUTGOING or (reason == "adjustment" and self.direction.currentData() == "remove"):
             qty = -qty
+        note = self.note.text().strip()
+        if self.removal and reason != "adjustment":
+            note = f"{self.removal} · {note}" if note else self.removal
         return Movement(self.pid, self.place.currentData(), reason, qty, self.day.date().toPython(),
-                        self.note.text().strip(), self.reference.text().strip(), operation=self.operation)
+                        note, self.reference.text().strip(), operation=self.operation)
 
     def _update(self) -> None:
         reason = self.reason.currentData()
-        self.direction.setVisible(reason == "adjustment")
+        self.direction.setVisible(reason == "adjustment" and not self.removal)
         self.note.setPlaceholderText("Required reason" if reason == "adjustment" else "Optional")
         place = self.stock.locations[self.place.currentIndex()]
         self.submit.setEnabled(False)

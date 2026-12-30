@@ -18,7 +18,7 @@ from makerhub.storage.libraries import LibraryStore
 
 def previous(tmp_path: Path, store: LibraryStore):
     scripts = tmp_path / "old-scripts"
-    shutil.copytree(MIGRATIONS, scripts, ignore=shutil.ignore_patterns("__pycache__", "0005*", "0006*"))
+    shutil.copytree(MIGRATIONS, scripts, ignore=shutil.ignore_patterns("__pycache__", "0005*", "0006*", "0007*"))
     session = LibraryStore(store.folders, Schema(scripts)).acquire(tmp_path, name="Earlier")
     assert session.library.revision == MVP
     catalog = session.catalog

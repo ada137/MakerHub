@@ -132,7 +132,7 @@ MEASURES = {
 MONEY = frozenset(("Revenue", "Cost", "Est. margin", "Batch cost", "Unit price", "Discount", "Unit cost"))
 DETAILS = {
     Kind.SALES: ("Product ID", "Location", "Unit price", "Discount", "Unit cost", "Cost source", "Sale ID", "Line"),
-    Kind.PRODUCTION: ("Product ID", "Location", "Recipe", "Planned", "Job ID"),
+    Kind.PRODUCTION: ("Product ID", "Location", "Recipe", "Planned", "Job ID", "Unit cost", "Cost source"),
     Kind.USE: ("Location", "Product", "Step", "Job ID"),
     Kind.STOCK_LOG: ("Product ID", "Location"),
     Kind.MATERIAL_LOG: ("Location",),
@@ -161,8 +161,11 @@ class _Sum:
         self.values = [0] * len(MEASURES[kind])
         self.unknown: Counter[str] = Counter()
         self.gaps: set[int] = set()
+        self.progress_only = kind == Kind.PRODUCTION
 
     def add(self, event: Event) -> None:
+        if event.amounts[0]:
+            self.progress_only = False
         if None in event.amounts:
             self.unknown[event.origin] += event.amounts[0]
         for i, n in enumerate(event.amounts):
@@ -172,7 +175,7 @@ class _Sum:
                 self.values[i] += n
 
     def totals(self) -> tuple[int | None, ...]:
-        missing = any(self.unknown.values())
+        missing = self.progress_only or any(self.unknown.values())
         return tuple(None if missing and i in self.gaps else n for i, n in enumerate(self.values))
 
 
@@ -198,7 +201,7 @@ def event_report(request: Request, events: Iterable[Event], currency: Currency) 
         if event.unit not in totals:
             totals[event.unit] = _Sum(kind)
         totals[event.unit].add(event)
-        missing += int(None in event.amounts)
+        missing += int(None in event.amounts and bool(event.amounts[0]))
         if kind == Kind.STOCK_LOG:
             delta = event.amounts[0]
             incoming += max(delta, 0)
@@ -223,3 +226,14 @@ def event_report(request: Request, events: Iterable[Event], currency: Currency) 
         headers = ("Date", "Event", subject, "Unit", *measures, *DETAILS[kind], "Reference", "Note", "Posting ID")
     return Report(request, Table(headers, tuple(rows)), _metrics(kind, totals, currency, incoming, outgoing),
                   currency, missing)
+
+
+def without_production_costs(report: Report) -> Report:
+    hidden = {"Currency", "Batch cost", "Unit cost", "Cost source"}
+    columns = [i for i, name in enumerate(report.table.headers) if name not in hidden]
+
+    def project(row: Row) -> Row:
+        return tuple(row[i] for i in columns)
+
+    table = Table(tuple(report.table.headers[i] for i in columns), tuple(project(r) for r in report.table.rows))
+    return Report(report.request, table, tuple(m for m in report.metrics if m[0] not in hidden), report.currency)

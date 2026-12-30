@@ -20,7 +20,7 @@ from makerhub.integrations import preview_worker
 from makerhub.storage.database import MIGRATIONS
 if version('makerhub') != sys.argv[1] or not Path(app.__file__).is_relative_to(sys.prefix):
     raise SystemExit('Incorrect MakerHub installation.')
-if not (MIGRATIONS / 'env.py').is_file() or not list((MIGRATIONS / 'versions').glob('0006_*.py')):
+if not (MIGRATIONS / 'env.py').is_file() or not list((MIGRATIONS / 'versions').glob('0007_*.py')):
     raise SystemExit('Missing database migrations.')
 """
 _SHORTCUT = """

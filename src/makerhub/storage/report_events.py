@@ -6,6 +6,7 @@ from datetime import date
 from sqlalchemy import Connection, Row
 
 from makerhub.domain.costing import Currency, UNITS
+from makerhub.domain.job_costs import manual_cost
 from makerhub.domain.reports import Event, Kind, Request, money
 
 
@@ -42,23 +43,44 @@ def _sales(db: Connection, request: Request, currency: Currency) -> Iterator[Eve
                      money(r.unit_cost, currency), r.cost_source, r.sale_id, r.line_no, *_notes(r)), r.origin)
 
 
-def _jobs(db: Connection, request: Request) -> Iterator[Event]:
+def _jobs(db: Connection, request: Request, currency: Currency, tracking: bool) -> Iterator[Event]:
     for r in db.exec_driver_sql("""
         SELECT p.id posting,p.business_day,p.kind,p.reference,p.note,j.id job,j.planned,j.good,j.rejected,
-               c.batch_total,i.name,i.number,l.name place,s.name recipe,s.version,
-               (SELECT sum(w.duration_s) FROM job_step w WHERE w.job_id=j.id) seconds
-        FROM posting p JOIN production_job j ON j.posting_id=coalesce(p.reverses,p.id)
-        JOIN recipe s ON s.id=j.recipe_id JOIN product i ON i.id=j.product_id
-        JOIN location l ON l.id=j.location_id JOIN cost_sheet c ON c.id=j.sheet_id
+               c.batch_total,c.unit_cost,j.cost_method,
+               CASE WHEN a.id IS NULL THEN j.manual_total ELSE a.manual_total END manual,
+               EXISTS(SELECT 1 FROM job_step w WHERE w.job_id=j.id AND w.machine_id IS NOT NULL
+                      AND w.duration_s=0) missing_time,i.name,i.number,l.name place,s.name recipe,s.version,s.scope,
+               o.job_id progress,coalesce(m.delta,0) delta,
+               coalesce((SELECT sum(w.duration_s) FROM job_step w WHERE w.job_id=j.id),0) seconds
+        FROM posting p LEFT JOIN job_output o ON o.posting_id=p.id
+        JOIN production_job j ON j.id=coalesce(o.job_id,p.reverses,p.id)
+        LEFT JOIN stock_movement m ON m.posting_id=p.id
+        LEFT JOIN recipe s ON s.id=j.recipe_id JOIN product i ON i.id=j.product_id
+        JOIN location l ON l.id=j.location_id
+        LEFT JOIN job_cost a ON a.job_id=j.id AND a.revision=(
+            SELECT max(b.revision) FROM job_cost b WHERE b.job_id=j.id)
+        LEFT JOIN cost_sheet c ON c.id=coalesce(a.sheet_id,j.sheet_id)
         WHERE p.kind IN ('job','correction') AND p.business_day BETWEEN ? AND ?
         ORDER BY p.business_day DESC,p.posted_at DESC,p.id
     """, _range(request)):
-        sign = 1 if r.kind == "job" else -1
-        cost = None if r.batch_total is None else sign * r.batch_total
-        yield Event(date.fromisoformat(r.business_day), "Completed" if sign == 1 else "Reversed", r.name,
-                    "pieces", (sign, sign*r.good, sign*r.rejected, cost, sign*r.seconds),
-                    (f"MH-{r.number:06d}", r.place, f"{r.recipe} · v{r.version}", sign*r.planned, r.job,
-                     *_notes(r)), r.job)
+        sign = 0 if r.progress else 1 if r.kind == "job" else -1
+        cost = each = None
+        source = ""
+        if sign and tracking:
+            if r.manual is not None:
+                each = manual_cost(r.manual, r.good, currency).unit
+                cost, source = sign * r.manual, "Manual"
+            elif r.batch_total is not None and not r.missing_time:
+                cost, each, source = sign * r.batch_total, r.unit_cost, "Calculated"
+            else:
+                source = "Unknown" if r.cost_method == "skip" else "Partial"
+        title = f"{r.recipe} · v{r.version}" if r.recipe and not r.scope else r.recipe or "No recipe"
+        action = ("Progress" if r.delta > 0 else "Correction") if not sign else (
+            "Completed" if sign == 1 else "Reversed")
+        yield Event(date.fromisoformat(r.business_day), action, r.name, "pieces",
+                    (sign, r.delta, sign * (r.rejected or 0), cost, sign*r.seconds),
+                    (f"MH-{r.number:06d}", r.place, title, sign*r.planned, r.job,
+                     money(each, currency), source, *_notes(r)), r.job)
 
 
 def _stock(db: Connection, request: Request) -> Iterator[Event]:
@@ -105,11 +127,11 @@ def _materials(db: Connection, request: Request) -> Iterator[Event]:
                     (*details, *_notes(r)))
 
 
-def events(db: Connection, request: Request, currency: Currency) -> Iterator[Event]:
+def events(db: Connection, request: Request, currency: Currency, *, tracking: bool = True) -> Iterator[Event]:
     if request.kind == Kind.SALES:
         return _sales(db, request, currency)
     if request.kind == Kind.PRODUCTION:
-        return _jobs(db, request)
+        return _jobs(db, request, currency, tracking)
     if request.kind == Kind.STOCK_LOG:
         return _stock(db, request)
     return _materials(db, request)

@@ -1,7 +1,7 @@
 """Inventory view over the same paged, filtered product query as Library."""
 
 from PySide6.QtCore import QTimer, Signal
-from PySide6.QtWidgets import QFormLayout, QHBoxLayout, QLineEdit, QSpinBox, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFormLayout, QHBoxLayout, QLineEdit, QMenu, QSpinBox, QVBoxLayout, QWidget
 
 from makerhub.domain.catalog import CatalogError, Cursor, Product, Query, View
 from makerhub.domain.costing import Currency
@@ -10,6 +10,8 @@ from makerhub.services.catalog import Catalog
 from makerhub.ui.detail import Detail
 from makerhub.ui.file_dialogs import Form, row_values, table
 from makerhub.ui.jobs import Jobs
+from makerhub.ui.sale_forms import SaleForm
+from makerhub.ui.stock import MovementDialog
 from makerhub.ui.widgets import ChoiceBox, button, label
 
 
@@ -75,7 +77,16 @@ class Inventory(QWidget):
         foot = QHBoxLayout()
         self.open = button("Manage stock…", "primary")
         self.prev, self.next = button("Previous"), button("Next")
+        self.remove = button("Remove from stock")
+        menu = QMenu(self.remove)
+        for action in ("Remove from stock", "Personal use", "Gift", "Prototype / testing"):
+            menu.addAction(action + "…", lambda checked=False, name=action: self._remove(name))
+        self.remove.setMenu(menu)
+        self.sale = button("Record sale…")
+        self.sale.clicked.connect(self._sale)
         foot.addWidget(self.open)
+        foot.addWidget(self.remove)
+        foot.addWidget(self.sale)
         foot.addStretch()
         foot.addWidget(self.prev)
         foot.addWidget(self.next)
@@ -86,6 +97,7 @@ class Inventory(QWidget):
         self.search.returnPressed.connect(self.refresh)
         self.filter.currentIndexChanged.connect(lambda: self.refresh())
         self.open.clicked.connect(self._open)
+        self.table.itemSelectionChanged.connect(self._selection)
         self.table.itemActivated.connect(lambda _: self._open())
         self.next.clicked.connect(self._next)
         self.prev.clicked.connect(self._prev)
@@ -137,7 +149,51 @@ class Inventory(QWidget):
                                        Currency(p.currency, p.digits).display(p.cost)))
         if self.rows:
             self.table.selectRow(0)
-        self.open.setEnabled(bool(self.rows))
+        self._selection()
+
+    def _selection(self) -> None:
+        i = self.table.currentRow()
+        product = self.rows[i] if 0 <= i < len(self.rows) else None
+        self.open.setEnabled(bool(product))
+        self.remove.setEnabled(bool(product and product.stock))
+        self.sale.setEnabled(bool(product and product.stock))
+
+    def _remove(self, action: str) -> None:
+        i = self.table.currentRow()
+        if not self.catalog or not 0 <= i < len(self.rows):
+            return
+        product = self.rows[i]
+        shop = self.catalog.workshop
+        try:
+            stock = self.jobs.call(self, lambda: shop.stock(product.id))
+            dialog = MovementDialog(self, product.id, stock, stock.default, removal=action)
+            dialog.setWindowTitle(f"{action} · {product.metadata.name}")
+            try:
+                if dialog.exec():
+                    movement = dialog.movement()
+                    self.jobs.call(self, lambda: shop.post(movement))
+                    self.refresh(False)
+                    self.changed.emit()
+            finally:
+                dialog.deleteLater()
+        except CatalogError as exc:
+            self.summary.setText(str(exc))
+
+    def _sale(self) -> None:
+        i = self.table.currentRow()
+        if not self.catalog or not 0 <= i < len(self.rows):
+            return
+        product = self.rows[i]
+        try:
+            unit, _ = self.jobs.call(self, self.catalog.workshop.currency)
+            dialog = SaleForm(self, self.catalog, self.jobs, unit)
+            QTimer.singleShot(0, dialog, lambda: dialog.line(product) if dialog.isVisible() else None)
+            if dialog.exec() and dialog.saved:
+                self.refresh(False)
+                self.changed.emit()
+            dialog.deleteLater()
+        except CatalogError as exc:
+            self.summary.setText(str(exc))
 
     def _next(self) -> None:
         if self.cursor:

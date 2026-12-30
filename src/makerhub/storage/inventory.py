@@ -14,7 +14,8 @@ from makerhub.storage.database import DATABASE, transaction
 
 _ENTRIES = """
     SELECT m.id, m.product_id, m.location_id, m.reason, m.delta, p.business_day, p.note,
-           p.reference, m.reversal_of, p.id, p.posted_at, c.id IS NOT NULL, l.name, p.kind='job',
+           p.reference, m.reversal_of, p.id, p.posted_at, c.id IS NOT NULL, l.name,
+           (p.kind='job' OR EXISTS (SELECT 1 FROM posting parent WHERE parent.id=p.reverses AND parent.kind='job')),
            p.kind IN ('sale','sale_return')
     FROM stock_movement m JOIN posting p ON p.id=m.posting_id
     JOIN location l ON l.id=m.location_id

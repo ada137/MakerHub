@@ -17,7 +17,7 @@ _EMPTY = Table((), ())
 
 class DashboardPanel(ReadPage):
     def __init__(self, jobs: Jobs) -> None:
-        super().__init__(jobs, "Dashboard")
+        super().__init__(jobs, "Dashboard", metrics=5)
         self.open_reports = button("View reports", "primary")
         self.heading.addWidget(self.open_reports)
         self.body.addWidget(self.summary)
@@ -67,7 +67,7 @@ def _date_edit(name: str) -> QDateEdit:
 
 _HINTS = {
     Kind.SALES: "Revenue less returns. Estimated margin uses the cost saved at sale.",
-    Kind.PRODUCTION: "Completed jobs less reversals. Time is in seconds.",
+    Kind.PRODUCTION: "Accepted output by posting date. Costs, time and rejects are counted on completion and reversed together.",
     Kind.USE: "Use is positive. Corrections subtract use. Each unit has its own total.",
     Kind.STOCK: "Current balances by location. Status uses the total across all locations.",
     Kind.MATERIALS: "Current balances in each material’s stock unit. Status uses all locations.",

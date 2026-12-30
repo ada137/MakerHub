@@ -42,7 +42,7 @@ def test_reports_desktop(launch: Callable[[], MainWindow], qtbot: QtBot, tmp_pat
     ui.dashboard_nav.click()
     dashboard = ui.dashboard
     qtbot.waitUntil(lambda: dashboard.summary.isVisible())
-    assert [card.value.full_text for card in dashboard.cards] == ["1", "2", "0", "1"]
+    assert [card.value.full_text for card in dashboard.cards] == ["1", "2", "0", "0", "1"]
     assert dashboard.low.rows.table.rows[0][0] == "Žlutý drak"
     assert dashboard.recent.rows.table.rows[0][1] == "Sale"
     dashboard.open_reports.click()

@@ -1,6 +1,6 @@
 # Relational design for review
 
-The [base migration](../src/makerhub/storage/migrations/versions/0001_library.py) implements the two Phase 1 tables through Alembic. The [catalog migration](../src/makerhub/storage/migrations/versions/0002_catalog.py) implements the Phase 2 tables, indexes and identity triggers. The [file migration](../src/makerhub/storage/migrations/versions/0003_files.py) adds the three Phase 3 tables and their guards. The [MVP migration](../src/makerhub/storage/migrations/versions/0004_mvp.py) adds stock, costing and two sort choices. The [production migration](../src/makerhub/storage/migrations/versions/0005_production.py) adds material stock, machine profiles, recipes, job postings and volume units. The [sales migration](../src/makerhub/storage/migrations/versions/0006_sales.py) adds sales, returns and label presets. Phases 8 and 9 use that schema unchanged. Create only the tables for the approved phase. [Decisions D2 and D5–D11](DECISIONS.md) govern the model. The [examples](REQUIREMENTS.md) are transaction-level acceptance cases.
+The [base migration](../src/makerhub/storage/migrations/versions/0001_library.py) implements the two Phase 1 tables through Alembic. The [catalog migration](../src/makerhub/storage/migrations/versions/0002_catalog.py) implements the Phase 2 tables, indexes and identity triggers. The [file migration](../src/makerhub/storage/migrations/versions/0003_files.py) adds the three Phase 3 tables and their guards. The [MVP migration](../src/makerhub/storage/migrations/versions/0004_mvp.py) adds stock, costing and two sort choices. The [production migration](../src/makerhub/storage/migrations/versions/0005_production.py) adds material stock, machine profiles, recipes, job postings and volume units. The [sales migration](../src/makerhub/storage/migrations/versions/0006_sales.py) adds sales, returns and label presets. Phases 8 and 9 use that schema unchanged. The [Production Refresh migration](../src/makerhub/storage/migrations/versions/0007_job_progress.py) is the new head. Create only the tables for the approved phase. [Decisions D2 and D5–D11](DECISIONS.md) govern the model. The [examples](REQUIREMENTS.md) are transaction-level acceptance cases.
 
 ## Reading the field lists
 
@@ -72,7 +72,7 @@ Under the reserved writer transaction, load affected balances, sum deltas by loc
 
 **Cost rules.** Lock currency on the first monetary input, including a zero. Validate every stored currency against the lock. Use exact decimal or integer ratios through the entire computation. For each material, multiply base quantity by the quoted rate and divide by both millionth scales and the unit factor. For each machine, multiply seconds divided by 3600 by the hourly rate plus any separate energy charge per hour (watts divided by 1000 times the kWh rate). Convert all rates and extras to a common scale. Sum first, round the batch and the unrounded total divided by good units independently, half up. Missing required inputs give null results. Zero good units can still give a known batch total.
 
-Allow a sheet with incomplete inputs, label gaps and retain its original lines. Saving changes creates a new sheet. A job must use its own sheet. A product can explicitly adopt that sheet for a positive yield. No calculation runs against today's prices when reporting history. The [backup manifest](STORAGE.md) is a versioned external file. Backup correctness must be decidable without a registration row in the source database.
+Allow a sheet with incomplete inputs, label gaps and retain its original lines. Saving changes creates a new sheet. A priced job keeps its own original sheet. A product can explicitly adopt that sheet for a positive yield. No calculation runs against today's prices when reporting history. The [backup manifest](STORAGE.md) is a versioned external file. Backup correctness must be decidable without a registration row in the source database.
 
 ## Phase 5 · Derived previews
 
@@ -95,13 +95,24 @@ The Phase 6 revision is `0005_production`. It extends posting kinds with `materi
 | `job_step` | `job_id → production_job, step_id → recipe_step, machine_id → machine?, duration_s Z, settings T?, cost_line P?` | UNIQUE (job_id, step_id) and (job_id, cost_line). Actual machine work requires positive time and a matching cost line. Manual work has no machine line. |
 | `job_consumption` | `job_step_id → job_step, line_no P, material_id → material_profile, location_id → location, quantity Qty, cost_line P, movement_id → material_movement` | PK (job_step_id, line_no). UNIQUE movement_id. Match the exact negative movement and material cost line for this job. |
 
-An unposted job has null good, rejected, sheet and posting fields. Completion sets all four, requires good + rejected > 0 and captures actuals in one transaction. Require a posting note if the total differs from plan. Verify one-to-one mappings to applicable sheet lines, currency and yield. Use a conditional update on an unposted job and require exactly one affected row. Add one production movement only if good > 0. Deduct all actual consumption, including waste, even for an all-reject job. Mark reversal by a compensating posting, never by reopening the job. Refuse reversal if resulting balances would be invalid.
+## Production Refresh · 0007_job_progress
 
-The planned fields remain fixed. Update/delete guards protect posted history, saved recipe data, cost lines and actuals. The correction carries its own business date, reason and unique link to the original posting. Movement numbers, locations and item IDs match the original lines with all signs inverted. A job of only manual steps with zero good output can have no stock lines and still retain a posting, sheet and correction.
+This revision supersedes the fixed-plan and mandatory-sheet rules of 0005. Preserve every prior row and mark earlier completions as legacy so their original reason rule remains valid. Earlier jobs keep their dates, version IDs, original stock locations, cost sheets and postings.
+
+| Relation | Change |
+|---|---|
+| `recipe` | Include scope in version uniqueness. Empty scope is shared. A private version uses its own ID and cannot replace a shared version. |
+| `production_job` | Recipe is optional. Track edit revision, started, cancelled and archived flags, notes, estimate method and amount, completion method and manual total. Null counts mean no totals saved. Posting ID identifies closure even without a cost sheet. Stock history blocks permanent deletion and location changes. |
+| `job_output` | Link each signed pre-completion output posting to the job, edit revision and cumulative accepted and rejected quantities. Preserve even after correcting to zero. |
+| `job_step` | Allow one actual input group without a recipe step. Untimed or unpriced work has no machine cost line. Consumption keeps the exact movement even with pricing disabled. |
+| `job_cost` | Immutable adjustment ID, job, sequence, date, reason and either an explicit batch amount or new calculated sheet. The last sequence determines effective cost. |
+| `production_settings` | One row per library controls recipe, estimate, material and time requirements, cost tracking and direct recording. |
+
+Progress uses integer division and only accepted output. The completion posting carries the balance of accepted units, possibly zero. Actual consumption posts only on completion. All rejects require a reason and have no unit cost. An incremental job reversal links to completion and removes net accepted units once, including all earlier adjustments. Preserve original material reversal links.
 
 ## Phase 7 · Sales, returns and labels
 
-The current head is `0006_sales`. It extends posting kinds with `sale` and `sale_return`. Keep prices and costs in the currency of the original transaction. Use posting business_day, reference and note for the sale or return.
+The Phase 7 revision is `0006_sales`. It extends posting kinds with `sale` and `sale_return`. Keep prices and costs in the currency of the original transaction. Use posting business_day, reference and note for the sale or return.
 
 | Relation | Fields beyond implicit ID | Constraints and access paths |
 |---|---|---|
@@ -117,9 +128,9 @@ Every line references the matching stock posting, product, location, sign and qu
 
 ## Phase 8 · Report queries
 
-- Keep `0006_sales` and its indexes. Read the library currency once per snapshot. Dated queries select inclusive ISO business dates. Use posting order to break ties and to choose the 12 most recent dashboard postings before looking up the first item.
+- Keep sales indexes. Read the library currency once per snapshot. Dated queries select inclusive ISO business dates. Use posting order to break ties and to choose the 12 most recent dashboard postings before looking up the first item.
 - Group stock movements by item and location, then compute totals and threshold alerts per item. Report nonzero balances or one zero row at the default location. Current balances include all postings regardless of business date. Material profiles set display units. Movements and use retain the stored base dimension.
-- Count one completion or reversal per job. Read the saved batch cost and sum step durations separately. Join each reversed consumption movement to its original to identify the step. Include standalone use in consumption and keep receipts and adjustments in the movement report.
+- Count each accepted difference on its posting day and one completion or reversal per job. Read the latest effective batch cost and sum step durations separately. Join each reversed consumption movement to its original to identify the step. Include standalone use in consumption and keep receipts and adjustments in the movement report.
 - Join one movement per sale or return line. Use its saved name, original cost basis and actual discount or linked refund. Subtract the refund on the return day. A manual stock sale has no related revenue. Keep posting IDs in detailed results for reconciliation. See [report requirements](REQUIREMENTS.md#dashboard-and-reports).
 
 ## Phase 9 · Local automatic backup records

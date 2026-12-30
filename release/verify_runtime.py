@@ -16,7 +16,7 @@ from PySide6.QtWidgets import QApplication, QWidget
 
 from makerhub.app import installation
 from makerhub.domain.assets import Asset, Meter
-from makerhub.domain.backup import HEAD, MVP, PRODUCTION, VERSION
+from makerhub.domain.backup import HEAD, MVP, PRODUCTION, SALES, VERSION
 from makerhub.domain.catalog import Metadata, Query
 from makerhub.domain.costing import Costs, Currency
 from makerhub.domain.inventory import Movement
@@ -77,7 +77,7 @@ def historical_backup(base: Path, old: Library, store: LibraryStore, pid: str) -
 
 
 def upgrades(base: Path, store: LibraryStore) -> None:
-    assert store.schema.head == HEAD and len(store.schema.revisions) == 6
+    assert store.schema.head == HEAD and len(store.schema.revisions) == 7
     for revision in store.schema.revisions[1:]:
         scripts = base / ("scripts-" + revision)
         shutil.copytree(MIGRATIONS, scripts, ignore=shutil.ignore_patterns(
@@ -86,11 +86,11 @@ def upgrades(base: Path, store: LibraryStore) -> None:
         before = LibraryStore(store.folders, Schema(scripts)).acquire(base, name=revision)
         try:
             old = before.library
-            if revision in (MVP, PRODUCTION):
+            if revision in (MVP, PRODUCTION, SALES):
                 pid = before.catalog.create(Metadata("Older part")).id
         finally:
             before.close()
-        if revision in (MVP, PRODUCTION):
+        if revision in (MVP, PRODUCTION, SALES):
             historical_backup(base, old, store, pid)
         assert old.revision == revision
         root = old.location.root

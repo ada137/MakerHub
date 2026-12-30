@@ -2,14 +2,16 @@
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QFormLayout, QHBoxLayout, QLineEdit, QListWidgetItem, QSpinBox, QVBoxLayout, QWidget,
+    QDialog, QFormLayout, QHBoxLayout, QLineEdit, QListWidgetItem, QMessageBox, QPlainTextEdit, QSpinBox, QVBoxLayout, QWidget,
 )
 
 from makerhub.domain.catalog import CatalogError, clean_name
 from makerhub.domain.production import (
-    Ingredient, Recipe, Resources, Step, Use, amount, compatible, display_amount, quantity,
+    Ingredient, Job, Recipe, RecipeEffect, RecipeReview, Resources, Step, Use, amount, compatible, display_amount, quantity,
 )
-from makerhub.ui.file_dialogs import options, row_values, table
+from makerhub.services.production import Production
+from makerhub.ui.jobs import Jobs
+from makerhub.ui.file_dialogs import Form, options, row_values, table
 from makerhub.ui.resource_forms import Editor, choose, edit, locations
 from makerhub.ui.widgets import CheckList, ChoiceBox, button, label
 
@@ -200,16 +202,18 @@ class StepForm(Editor):
 
 
 class RecipeForm(Editor):
-    def __init__(self, parent: QWidget, data: Resources, pins: dict[str, str], recipe: Recipe | None) -> None:
-        super().__init__(parent, "New recipe version" if recipe else "New recipe", 765, 510)
+    def __init__(self, parent: QWidget, data: Resources, pins: dict[str, str], recipe: Recipe | None,
+                 *, title: str = "") -> None:
+        super().__init__(parent, title or ("New recipe version" if recipe else "New recipe"), 765, 510)
         self.data, self.pins = data, pins
         self.steps = list(recipe.steps) if recipe else []
         self.name = QLineEdit(recipe.name if recipe else "")
         self.name.setAccessibleName("Recipe name")
         self.name.setPlaceholderText("Recipe name")
         self.body.addWidget(self.name)
-        self.body.addWidget(label("Keep the name to create another version. Earlier recipes and jobs stay unchanged.",
-                                  "muted", wrap=True))
+        self.hint = label("Keep the name to create another version. Earlier recipes and jobs stay unchanged.",
+                          "muted", wrap=True)
+        self.body.addWidget(self.hint)
         self.rows = table(("Ordered steps", "Time", "Materials", "Files"), "Recipe steps")
         self.rows.cellActivated.connect(lambda *_: self.modify.click())
         self.body.addWidget(self.rows, 1)
@@ -265,3 +269,90 @@ class RecipeForm(Editor):
 
     def value(self) -> tuple[str, tuple[Step, ...]]:
         return clean_name(self.name.text(), "Recipe name"), tuple(self.steps)
+
+
+class RecipeConfirmation(Form):
+    def __init__(self, parent: QWidget, review: RecipeReview, pins: dict[str, str]) -> None:
+        super().__init__(parent, "Review recipe changes", 720, 490)
+        self.review = review
+        self.body.addWidget(label(review.name + ("   ·   New version" if review.publish else "   ·   This job only"),
+                                  "section", wrap=True))
+        self.body.addWidget(label(self._effect(review.current), wrap=True))
+        previous = review.previous.steps if review.previous else ()
+        lines = []
+        for title, steps in (("Previous", previous), ("Proposed", review.steps)):
+            lines.append(f"{title}   ·   {duration(sum(s.seconds for s in steps))} per batch")
+            for n, step in enumerate(steps, 1):
+                files = ", ".join(pins.get(r, r) for r in step.revisions) or "No files"
+                lines.append(f"{n}. {step.name}   ·   {files}")
+        self.summary = QPlainTextEdit("\n".join(lines))
+        self.summary.setReadOnly(True)
+        self.summary.setAccessibleName("Batch time and pinned file revisions")
+        self.body.addWidget(self.summary, 1)
+        self.others = CheckList()
+        self.others.setAccessibleName("Update other planned jobs")
+        if review.eligible:
+            self.body.addWidget(label("Update other planned jobs", "section"))
+            self.body.addWidget(label("Only checked jobs will also receive these steps and file revisions.",
+                                      "muted", wrap=True))
+            for effect in review.eligible:
+                item = QListWidgetItem(self._effect(effect), self.others)
+                item.setToolTip(item.text())
+                item.setCheckState(Qt.CheckState.Unchecked)
+            self.body.addWidget(self.others, 1)
+        self.buttons("Publish and apply" if review.publish else "Apply to this job")
+
+    def _effect(self, effect: RecipeEffect) -> str:
+        job = effect.job
+        text = f"{job.day}   ·   {job.id[:8]}   ·   {job.planned:,} pieces   ·   {job.place}"
+        if self.review.tracking:
+            price = self.review.currency.display
+            if job.estimate_method == "manual":
+                text += f"   ·   Manual estimate stays {price(job.estimate_total)}"
+            elif job.estimate_method == "calculate":
+                text += f"   ·   Estimated {price(job.estimate_total)} → {price(effect.calculated.total)}"
+            else:
+                text += f"   ·   Potential estimate {price(effect.calculated.total)} (skipped)"
+        return text
+
+    def selected(self) -> tuple[str, ...]:
+        return tuple(effect.job.id for i, effect in enumerate(self.review.eligible)
+                     if self.others.item(i).checkState() == Qt.CheckState.Checked)
+
+
+class JobRecipeForm(RecipeForm):
+    def __init__(self, parent: QWidget, data: Resources, pins: dict[str, str], recipe: Recipe | None,
+                 prod: Production, jobs: Jobs, job: Job) -> None:
+        super().__init__(parent, data, pins, recipe, title="Edit recipe for job")
+        self.prod, self.jobs, self.job = prod, jobs, job
+        self.scope = ChoiceBox()
+        self.scope.addItems(["This job only", "Save as new version for this job and future jobs"])
+        self.scope.setAccessibleName("Apply recipe changes to")
+        self.body.insertWidget(1, self.scope)
+        if not recipe:
+            self.name.setText(job.product_name)
+        self.hint.setText("Review the estimate and pinned files before applying. "
+                          "A new version can also update selected plans.")
+        self.submit.setText("Review changes…")
+
+    def accept(self) -> None:
+        try:
+            self.result_value = self._apply()
+        except CatalogError as exc:
+            QMessageBox.warning(self, "Check recipe", str(exc))
+            return
+        if self.result_value:
+            QDialog.accept(self)
+
+    def _apply(self) -> Recipe | None:
+        name, steps = self.value()
+        publish = self.scope.currentIndex() == 1
+        review = self.jobs.call(self, lambda: self.prod.preview_recipe(self.job, name, steps, publish=publish))
+        dialog = RecipeConfirmation(self, review, self.pins)
+        try:
+            if not dialog.exec():
+                return None
+            selected = dialog.selected()
+            return self.jobs.call(self, lambda: self.prod.apply_recipe(review, selected))
+        finally:
+            dialog.deleteLater()

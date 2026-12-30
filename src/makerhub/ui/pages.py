@@ -119,6 +119,9 @@ class Settings(QWidget):
         self.currency = button("Library currency…")
         self.currency.hide()
         layout.addWidget(self.currency)
+        self.production = button("Production…")
+        self.production.hide()
+        layout.addWidget(self.production)
         layout.addWidget(label("On startup", "section"))
         layout.addWidget(label(
             "MakerHub reopens the last library if its location and identity still match. "

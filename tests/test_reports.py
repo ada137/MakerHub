@@ -96,7 +96,7 @@ def test_dashboard_thresholds_stock_only_sales_and_archives(catalog: Catalog) ->
     shop.configure(b, other, 0)
     dash = catalog.reports.dashboard()
     assert dict(dash.counts) == {"Unarchived products": "2", "Pieces on hand": "5",
-                                 "Planned jobs": "0", "Low stock": "2"}
+                                 "Planned jobs": "0", "In progress": "0", "Low stock": "2"}
     assert [r[:3] for r in dash.low.rows] == [("Desk", "Product", 5), ("Out", "Product", 0)]
     assert dash.recent.rows[0][:3] == (LAST, "Stock · sale", "Desk")
     assert not rows(catalog, Kind.SALES)
@@ -121,7 +121,7 @@ def test_jobs_and_consumption_do_not_multiply_steps_or_erase_history(catalog: Ca
     assert not rows(catalog, Kind.PRODUCTION)
     work = (Work(recipe.steps[0].id, None, 3600, uses=(Use(mid, lid, 125*SCALE),)),
             Work(recipe.steps[1].id, None, 120, uses=(Use(mid, lid, 25*SCALE),)))
-    prod.complete(job.id, Actuals(4, 1, work))
+    prod.complete(job.id, Actuals(4, 1, work, note="One rejected"))
     dash = catalog.reports.dashboard()
     assert dict(dash.counts)["Planned jobs"] == "0"
     assert len(dash.recent.rows) == 2 and dash.low.rows[0][:4] == ("Resin", "Material", Decimal("0.1"), "L")
@@ -160,7 +160,7 @@ def test_all_rejects_count_without_finished_stock_and_unknown_input(catalog: Cat
     recipe = prod.save_recipe(pid, "Sample", (Step("Print"),))
     for day, cost in ((LAST, 340), (NEXT, None)):
         job = prod.schedule(recipe.id, 2, lid, day)
-        prod.complete(job.id, Actuals(0, 2, (Work(recipe.steps[0].id, None, 60),), labor=cost))
+        prod.complete(job.id, Actuals(0, 2, (Work(recipe.steps[0].id, None, 60),), labor=cost, note="All rejected"))
     assert not rows(catalog, Kind.STOCK_LOG)
     assert rows(catalog, Kind.STOCK)[0]["On hand"] == 0
     assert catalog.reports.dashboard().recent.rows[0][2] == "Failed print"

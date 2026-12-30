@@ -2,6 +2,10 @@
 
 ## Current handoff
 
+The [Production Refresh](docs/PRODUCTION-PLAN.md) is the only approved implementation milestone. All three checkpoints are implemented. See the [verification log](#2026-12-29--production-refresh-approved-for-all-three-phases) for commands, results, open checks and the review handoff. The refreshed source uses schema `0007_job_progress`. Use a disposable library for review. The previous beta and the owner's planning files are unchanged.
+
+## Earlier Beta 1 handoff
+
 **Current scope** - [Beta 1 preparation](docs/BETA-REVIEW.md) on the GPLv3 source branch. Main was synchronized at 9d272b9 before this work. The original source handoff is complete.
 
 **Verification** - The local Windows beta passed the packaged checks. The owner reported all 287 native tests passing on 2026-12-29. All five Qt source archive hashes were checked again. The [Phase 10 evidence](docs/RELEASE.md) applies to the older private ZIP.
@@ -985,3 +989,134 @@ Suggested commit if later authorized · `feat: complete inventory, batch costing
 - `git status -sb`, `git var GIT_AUTHOR_IDENT`, `git var GIT_COMMITTER_IDENT`, `git -c core.autocrlf=false diff --check` and `Get-FileHash dist/*setup-win-x64.zip` confirmed the baseline, noreply identity, clean whitespace and expected digest. The restricted environment denied `git add` when creating .git/index.lock and `git ls-remote --heads --tags origin` failed DNS resolution. No public changes from these commands.
 - Local handoff uses a project-local helper in ignored build scratch to commit the reviewed paths, push only main and the beta tag, verify the draft assets and publish. Check the public release page after running it. Commit message is `build: add isolated Windows setup from MakerHub source`.
 - Ignored build/publish_beta.py passed the local --check. The disposable Git push test failed at the sandbox transport. With remote transport and release API simulated, .\.venv\Scripts\python.exe build/test_publish_beta.py verified real temporary commit and tag creation, retry, release asset checks and rejection of an altered digest. Live publication remains unverified.
+
+## 2026-12-29 - Production planning for owner review
+
+- Added [docs/PRODUCTION-PLAN.md](docs/PRODUCTION-PLAN.md) and this log entry only. Draft covers optional recipes and estimates, editing, cancellation, progress per job, completion, settings, stock and acceptance tests. No implementation authorized by this draft.
+- Reviewed `git status --short` and the relevant production rules and UI. Fixed a trailing space flagged by the new-file diff check. Validation passed with `.\.venv\Scripts\python.exe -c "import pathlib,re; p=pathlib.Path('docs/PRODUCTION-PLAN.md'); s=p.read_text(encoding='utf8'); links=re.findall(r'\]\(([^)]+)\)',s); assert len(links)==5 and all((p.parent/l).is_file() for l in links); assert all(l==l.rstrip() for l in s.splitlines()); print('5 links and whitespace OK')"` and `git -c core.autocrlf=false diff --check -- PROGRESS.md`. No application or Windows UI tests run for this documentation-only change.
+- Owner clarified that only accepted pieces advance progress. Updated docs/PRODUCTION-PLAN.md examples, formula and acceptance checks. Rejections are for statistics and optional cost or price calculations only. Repeated the documentation checks above. No application changes or tests.
+- Decision 1 in docs/PRODUCTION-PLAN.md now allows cancellation and confirmed deletion of unposted jobs even after starting. Added direct early completion and acceptance checks for 75 of 100. Repeated the link and whitespace checks above. No application or Windows UI tests for this planning change.
+- Decision 2 in docs/PRODUCTION-PLAN.md covers disabling production cost tracking and adding or correcting completed-job costs with history. Added checks for re-enabling, cost revisions and unchanged inventory and sales. Repeated the documentation checks above. No application or Windows UI tests for this planning change.
+- Decision 3 in docs/PRODUCTION-PLAN.md credits new accepted pieces on each saved progress update. Inventory handles removal, gifts, use and sales. Added a 25-to-45 example with an intervening sale, correction and retry checks. Repeated the documentation checks above. No application or Windows UI tests for this planning change.
+- Owner accepted the safeguards for posted jobs, corrections and material timing. Updated docs/PRODUCTION-PLAN.md and added [the first coding prompt](prompts/production-refresh-01.md). No implementation started. Checked links, whitespace and test paths with the project virtual environment and ran `git -c core.autocrlf=false diff --check -- PROGRESS.md`. No application or Windows UI tests for this documentation change.
+- Owner prefers one run. Added [the full work order](prompts/production-refresh.md) and updated docs/PRODUCTION-PLAN.md for three internal test checkpoints and one final review. The first-part prompt remains a separate option. Checked local links, test paths and whitespace, including `git -c core.autocrlf=false diff --check -- PROGRESS.md`. No application or Windows UI tests for this documentation change.
+- Next, use the full work order when the owner starts implementation. Suggested commit if authorized is `docs: prepare single-run production refresh work order`.
+
+## 2026-12-29 · Production Refresh approved for all three phases
+
+- Read AGENTS.md, the mandatory documents, plan and full prompt. Reviewed code, schema, backup inspection and fixtures. `git status --short --branch` showed main ahead one, existing edits to this log and three untracked owner planning files. Preserve them. No commit or publication.
+- Baseline `.\.venv\Scripts\python.exe -m pytest -q -rsf --tb=short tests/test_production.py tests/test_production_ui.py tests/test_production_upgrade.py tests/test_reports.py tests/test_reports_ui.py tests/test_report_exports.py tests/test_backups.py` had 51 passes and one WinError 5 creating a test junction in 13.92s. Repeating the same command with Windows test permissions passed all 52 in 13.08s. Project interpreter `.\.venv\Scripts\python.exe -V` is Python 3.14.11.
+- Design one forward Alembic revision on the existing protected upgrade copy. Keep old completion IDs, immutable steps, prices, sales and postings. Add job state and edit revision, optional recipe and estimates, linked signed progress postings with a fixed stock location, per-library preferences, private recipe versions and append-only cost revisions. Recheck all writes under the writer lock and verify old packages under their own schema. Next implement phase 1 and exercise temporary fixtures.
+
+### Phase 1 · Upgrade foundation
+
+- Added `storage/migrations/versions/0007_job_progress.py`. Updated domain backup revisions and job values, database and inspection checks, release migration checks and prior revision fixtures in tests/{test_libraries,test_upgrades,test_production_upgrade,test_sales_upgrade,test_workshop,test_setup}.py. Old posting and sheet IDs remain unchanged.
+- `.\.venv\Scripts\python.exe -m pytest -q -rsf --tb=short tests/test_libraries.py tests/test_upgrades.py tests/test_production_upgrade.py -x` first stopped after 8 passes on sandbox WinError 5 creating a hard link. The same command with Windows test permissions passed 24 in 4.90s. The new job commands, old populated production fixtures and refreshed backup validation are still in progress. Next implement lifecycle and incremental stock transactions.
+
+### Phase 1 · Transaction and report tests
+
+- Updated domain/production, services/production, storage/{recipes,production,production_checks,inventory,inspection,reports} and ui/{reports,report_views}. Added tests/test_job_progress.py. Updated existing production and report tests for the accepted-count reason and fifth dashboard card. Populated the old fixed-job schema explicitly in tests/test_sales_upgrade.py and added 0006 coverage alongside 0005.
+- `.\.venv\Scripts\python.exe -m pytest -q -rsf --tb=short tests/test_production.py tests/test_reports.py tests/test_reports_ui.py tests/test_production_upgrade.py` first gave 10 failed and 10 passed due to a missing date import and four-card UI limit. Fixed both. Repeat passed 20 in 6.10s. `.\.venv\Scripts\python.exe -m pytest -q -rsf --tb=short tests/test_job_progress.py tests/test_sales_upgrade.py` passed 5 in 1.92s. Includes 25 → sell 10 → 45, reopen, cancel, archive, restore, early close, backup restore, shortage, 75/100, net reversal and old packages.
+- Next connect both Production views, protect unsaved totals, test row actions and reconcile per-day movement reporting. No changes to real libraries.
+
+### Phase 1 · Production and stock checkpoint
+
+- Changed ui/{production,job_forms,reports}, domain/reports, storage/{report_events,reports}, tests/test_production_ui.py and docs/{DECISIONS,REQUIREMENTS}. Shared list now has actions, filters, selected totals, thin progress bars, save/discard navigation, early completion, confirmation and archive. Production reports count accepted deltas by business date, with jobs, rejects and time on closure.
+- `.\.venv\Scripts\python.exe -m pytest -q -rsf --tb=short tests/test_production_ui.py tests/test_job_progress.py tests/test_reports_ui.py -x` passed 7 in 6.39s. `.\.venv\Scripts\python.exe -m pytest -q -rsf --tb=short tests/test_job_progress.py tests/test_production.py tests/test_production_ui.py tests/test_production_upgrade.py tests/test_sales_upgrade.py tests/test_reports.py tests/test_reports_ui.py tests/test_report_exports.py tests/test_backups.py -x` passed 58 in 14.67s with Windows test permissions. No skips. Both entry points, decline/confirm, restart, original-location reversal and backup fixtures covered.
+- Next phase 2 covers optional recipes, settings, direct completion, cost revisions, missing prices and exports. Manual high contrast, physical scaling and assistive-technology review still pending.
+
+### Phase 2 · Settings, optional inputs and financial records
+
+- Added domain/job_costs.py and storage/job_costs.py. Changed domain/{production,reports}, services/production, storage/{production,recipes,production_checks,inspection,reports,report_events}. Added tests/test_quick_jobs.py. Plans may omit recipes, direct review is read-only and confirmation is atomic. Dated cost revisions are separate from adoption and stock.
+- Repeated `.\.venv\Scripts\python.exe -m pytest -q -rsf --tb=short tests/test_job_progress.py tests/test_production.py tests/test_production_ui.py tests/test_production_upgrade.py tests/test_sales_upgrade.py tests/test_reports.py tests/test_reports_ui.py tests/test_report_exports.py tests/test_backups.py -x`. The first run exposed a local variable shadowing the settings reader. Fixed it and all 58 passed in 15.50s. New financial and combined workflow tests are underway. Next connect the controls in Settings and Production.
+
+### Phase 2 · Quick jobs and costs checkpoint
+
+- Added ui/production_costs.py. Changed ui/{pages,window,production,job_forms} and tests/test_production_ui.py. Production preferences, optional estimates, recipe-free jobs, direct review, skipped/manual/calculated batches, adjustment history and explicit adoption are available in the app.
+- `.\.venv\Scripts\python.exe -m pytest -q -rsf --tb=short tests/test_quick_jobs.py` passed 5 in 1.89s. `.\.venv\Scripts\python.exe -m pytest -q -rsf --tb=short tests/test_quick_jobs.py tests/test_production_ui.py tests/test_ui.py tests/test_reports_ui.py tests/test_production.py -x` passed 23 in 15.47s. After adding Qt coverage `.\.venv\Scripts\python.exe -m pytest -q -rsf --tb=short tests/test_quick_jobs.py tests/test_job_progress.py tests/test_production.py tests/test_production_ui.py tests/test_production_upgrade.py tests/test_sales_upgrade.py tests/test_reports.py tests/test_reports_ui.py tests/test_report_exports.py tests/test_backups.py -x` passed 64 in 17.16s. No skips. Verified each setting, estimate suspension and restoration, unknown and explicit zero, all rejects, €20 → €18 for 10 accepted, one effective export amount, unchanged sales and adoption, combined sale, correction, reopen and restore.
+- Direct entry has no advance target. The form uses the actual accepted count, or processed count for all rejects. Unpriced work remains unknown. Next implement recipe editing, selective publishing, finished drafts and Inventory actions. Physical display checks remain pending.
+
+### Phase 3 · Recipe reuse and Inventory checkpoint
+
+- Changed domain/production, services/production, storage/recipes and ui/{recipes,production,inventory,stock}. Added tests/test_recipe_reuse.py and extended tests/test_production_ui.py. Private versions, publishing, selected plan confirmation, per-piece draft conversion, removal and sale controls use the existing library transactions.
+- `.\.venv\Scripts\python.exe -m pytest -q -rsf --tb=short tests/test_recipe_reuse.py tests/test_production_ui.py tests/test_workshop_ui.py tests/test_sales_ui.py -x` passed 10 in 10.14s. `.\.venv\Scripts\python.exe -m pytest -q -rsf --tb=short tests/test_recipe_reuse.py tests/test_workshop_ui.py tests/test_sales_ui.py tests/test_quick_jobs.py tests/test_job_progress.py tests/test_production.py tests/test_production_ui.py tests/test_production_upgrade.py tests/test_sales_upgrade.py tests/test_reports.py tests/test_reports_ui.py tests/test_report_exports.py tests/test_backups.py -x` passed 71 in 20.37s, no skips. Checked different pinned revisions, private work, stale and ineligible plans, estimated quantities, preservation of earlier jobs, four stock-only debits and one linked sale from Inventory.
+- The full Windows desktop run is in progress. Next check the complete suite, documentation, package tests and diff. Source packaging uses Git-tracked files only. New modules have intentionally not been staged in the owner's checkout.
+
+### Verification · First full desktop run and guidance
+
+- `$env:MAKERHUB_DESKTOP_TEST='1'; .\.venv\Scripts\python.exe -m pytest -q -rsf --tb=short` ran 306 tests. 305 passed and one setup archive assertion failed in 85.30s. The tracked-only builder correctly omitted the untracked migration. Changed tests/test_setup.py to exercise the existing builder with reviewed sources in a temporary Git repository, verify the new modules byte-for-byte, and ensure unrelated untracked Python is excluded. No staging in the owner checkout. `.\.venv\Scripts\python.exe -m pytest -q -rsf --tb=short tests/test_setup.py` passed 5 in 1.35s.
+- Updated README and docs/{ARCHITECTURE,ROADMAP,SCHEMA,STORAGE,UI,USER-GUIDE}. Current source uses 0007. Older packages and distributed builds remain unchanged. The production setup builder still requires the reviewed sources to be tracked before any future packaging.
+- Next review application behavior, diff and new files, check scaling and final acceptance, then rerun the targeted and full suites.
+
+### Verification · Windows layout and posting dates
+
+- Changed ui/{production,job_forms}, domain/production, services/production, storage/{production,production_checks} and tests/test_production_ui.py. Completion defaults to today's date in the review and retains the planning date separately. Rows leave the active filter on cancellation and archiving. Improved selected-bar contrast and made the controls wrap. Inspected light and dark Qt renders with hidden, temporary Windows fixtures, including a 508-pixel-wide panel. No real library or user profile was opened.
+- `.\.venv\Scripts\python.exe -m pytest -q -rsf --tb=short tests/test_recipe_reuse.py tests/test_workshop_ui.py tests/test_sales_ui.py tests/test_quick_jobs.py tests/test_job_progress.py tests/test_production.py tests/test_production_ui.py tests/test_production_upgrade.py tests/test_sales_upgrade.py tests/test_reports.py tests/test_reports_ui.py tests/test_report_exports.py tests/test_backups.py -x` passed 71 in 20.53s. Next check completion date reconciliation, adjustments, plan editing and remaining validation cases, then run Windows scaling and final suites.
+
+### Verification · Conflicting retries, edits and upgrades
+
+- Updated storage/{production,recipes,job_costs}, ui/{job_forms,production,recipes}, tests/{test_job_progress,test_quick_jobs,test_production_ui,test_sales_upgrade} and docs/USER-GUIDE. Conflicting progress notes and cost sources no longer count as retries. Recalculation with no inputs cannot fabricate a zero. Disabled price edits do not affect a manual or skipped submission. Product changes are limited to unstarted plans, with a fresh recipe and estimate selection. The sidebar defaults to No recipe. Product details retain their selected recipe.
+- `.\.venv\Scripts\python.exe -m pytest -q -rsf --tb=short tests/test_job_progress.py tests/test_quick_jobs.py tests/test_sales_upgrade.py tests/test_production_ui.py` first returned 13 passed, 2 failed and 2 teardown errors in 8.86s from the obsolete “good pieces” validation assertion in both themes. Updated the assertion to “accepted pieces” and added coverage. The same command passed 17 in 9.68s. Verified decline and confirm with and without counts, recipe switching, changing product, the completion date and zero final delta after restart and restore, and a linked sale and return across an upgrade from 0006.
+- Next strengthen restore checks on recalculated costs and unpriced consumption, then finish the scaled UI and full test runs.
+
+### Verification · Cost snapshots and Windows scaling
+
+- Changed storage/production_checks.py and tests/test_quick_jobs.py. Validate recalculated quantities, dimensions, machine time, job identity, adjustment order and progress revisions. Verified a batch with tracking off, actual consumption and machine time, all rejects, subsequent calculated costs, restore, and rejection of an unrelated sheet attached to the disposable restored copy.
+- `.\.venv\Scripts\python.exe -m pytest -q -rsf --tb=short tests/test_quick_jobs.py tests/test_production.py tests/test_job_progress.py tests/test_production_upgrade.py tests/test_sales_upgrade.py tests/test_backups.py -x` passed 44 in 8.75s. `$env:QT_SCALE_FACTOR='1.5'; $env:MAKERHUB_DESKTOP_TEST='1'; .\.venv\Scripts\python.exe -m pytest -q -rsf --tb=short tests/test_production_ui.py tests/test_reports_ui.py` passed 9 in 8.46s. `$env:QT_SCALE_FACTOR='1.25'; $env:MAKERHUB_DESKTOP_TEST='1'; .\.venv\Scripts\python.exe -m pytest -q -rsf --tb=short tests/test_production_ui.py tests/test_reports_ui.py` passed 9 in 8.34s. No skips. These are native Qt scale factors on Windows, not physical monitor changes.
+- Reviewed the diff for storage, the release checks, Inventory, report events, Qt views and documentation, plus the new migration and source modules. Next finish fault-injection coverage for a write after partial progress and run the final acceptance commands.
+
+### Verification · Transaction rollback and original locations
+
+- Extended tests/test_production.py and tests/test_job_progress.py. A forced SQL failure after inserting stock rows and before updating the job rolls back progress and completion without losing earlier output. Retrying after the failure and reopening retains one completion. Reducing the output in the completion review and reversing after changing the default location both use the original location. Date-specific reports reconcile the debits and latest cost.
+- Updated ui/job_forms.py to disable unused electricity charges along with the other skipped calculation fields. Tidied storage/reports.py imports.
+- `.\.venv\Scripts\python.exe -m pytest -q -rsf --tb=short tests/test_job_progress.py tests/test_production.py tests/test_production_ui.py tests/test_quick_jobs.py -x` passed 26 in 8.65s. The final targeted command is running. Next run the complete suite in default and native desktop modes, finish the source and whitespace review, and hand off.
+
+### Final acceptance · Default suite and source review
+
+- `.\.venv\Scripts\python.exe -m pytest -q -rsf --tb=short tests/test_production.py tests/test_production_ui.py tests/test_production_upgrade.py tests/test_reports.py tests/test_reports_ui.py tests/test_report_exports.py tests/test_backups.py` passed 58 in 14.81s with no skips.
+- `.\.venv\Scripts\python.exe -m pytest -q -rsf --tb=short` passed 309 in 86.99s and skipped the two opt-in native Windows OpenGL cases at tests/test_preview_ui.py:186. The same suite with `MAKERHUB_DESKTOP_TEST=1` is running to exercise both cases.
+- Reviewed the remaining test and service diffs and clarified the posting-date, product-change and backup guidance in README.md and docs/{ARCHITECTURE,STORAGE,UI}. Updated the top handoff while preserving the previous Beta 1 notes. `git -c core.autocrlf=false diff --check` and `git diff --cached --stat` had no output. An inline check with `.\.venv\Scripts\python.exe -` parsed and whitespace-checked 40 changed Python files, including all seven untracked source and test files, and verified 287 local file references in nine changed documents. Git printed Windows line-ending conversion warnings.
+- Next record the native run and final whitespace check and leave the work for review. No release, staging in this checkout, real library access or next milestone.
+
+### Native Windows follow-up
+
+- `$env:MAKERHUB_DESKTOP_TEST='1'; .\.venv\Scripts\python.exe -m pytest -q -rsf --tb=short` terminated during the last workshop UI test with a Windows access violation. The stack showed garbage collection on a pooled worker while saving a stock movement. No pytest completion summary was produced. The earlier desktop run reached the end of the suite, with the separate packaging assertion addressed above.
+- `$env:MAKERHUB_DESKTOP_TEST='1'; .\.venv\Scripts\python.exe -m pytest -q -rsf --tb=short tests/test_workshop_ui.py tests/test_preview_ui.py tests/test_production_ui.py` passed 15 in 18.47s with no skips including the workshop test and both native OpenGL cases. The access violation did not recur in the focused run. No assertion was removed and no crash cause is established. Repeating the complete Windows suite unchanged before handoff.
+
+### Production Refresh · Acceptance and manual review
+
+| Checkpoint | Automated acceptance evidence |
+|---|---|
+| 1 · Jobs and inventory | Both entry points, planned and in-progress dashboard counts, quantity edits, plan changes and duplication. Saving 25, selling 10 and increasing to 45 left 35 on hand, 45 produced and one sale. Repeated saves, reopening, cancellation, archive, restoration and completion kept those balances. A 75/100 batch closed with zero rejects and one deduction. Tested stale and insufficient-stock rejections, SQL rollback, unposted deletion and original-location reversal. |
+| 2 · Quick jobs and costs | No recipe, 3 accepted and 1 rejected out of 5 gives 60% after restart. Five rejects leave it at 60%. Five accepted stays open and correction to four gives 80%. All six preferences, direct entry, unpriced batches, explicit zero, all rejects, overrun and missing prices covered. €20 → €18 with 10 accepted and 2 rejected produced €1.80 per accepted piece. The earlier sale and adopted estimate stayed unchanged. Verified history, the latest total in reports, CSV and XLSX, and combined backup restore. |
+| 3 · Reuse and Inventory | Private edits, shared publication, selected plans, estimate changes, pinned revisions and reviewed drafts. The four removal paths reduce stock without revenue. A sale deducts once. Tested existing jobs, old reversals, linked sales and returns, prior packages and the guarded 0007 upgrade. |
+
+#### Files for review
+
+- Application under `src/makerhub` — `domain/{backup,job_costs,production,reports}.py`, `services/production.py`, `storage/{database,inspection,inventory,job_costs,production,production_checks,recipes,report_events,reports}.py`, `storage/migrations/versions/0007_job_progress.py`, `ui/{inventory,job_forms,pages,production,production_costs,recipes,report_views,reports,stock,window}.py`.
+- Runtime checks in `release/{install,verify_runtime}.py`. Tests in `tests/test_{job_progress,libraries,production,production_ui,production_upgrade,quick_jobs,recipe_reuse,reports,reports_ui,sales_upgrade,setup,upgrades,workshop}.py`.
+- Guidance in README.md, PROGRESS.md and `docs/{ARCHITECTURE,DECISIONS,REQUIREMENTS,ROADMAP,SCHEMA,STORAGE,UI,USER-GUIDE}.md`. The two refresh prompts, production plan and earlier log entries belong to the owner.
+
+#### Manual review checklist
+
+For this review, use a new test library or a disposable restored copy. Keep a verified backup before any upgrade. Older builds may be unable to reopen an upgraded folder.
+
+- [ ] Use both Production views. Switch rows with pending changes, use keyboard navigation and inspect selection, bars, counts, filters and dialogs in Windows High Contrast, with a screen reader and across physical display scales.
+- [ ] Plan five, save 3 accepted and 1 rejected twice, then reach 5 and correct to 4. Check 60%, 100% still open and 80% with four in stock. Try cancelling, restoring, declining deletion and archiving.
+- [ ] Save 25 of 100, sell 10 in Inventory, save 45, restart and finish early. Check 35 on hand, one sale, 45 produced and no invented rejects. Try a shortage and verify earlier output stays. Reverse a separate unsold batch.
+- [ ] Toggle cost tracking while requiring estimates. Try direct recording and dismiss a review. Re-enable, add and correct a cost on 10 accepted and 2 rejected. Compare the estimate, sales history, cost revisions, reports and exports.
+- [ ] Edit a pinned recipe locally. Publish a new version to one eligible plan. Compare untouched job pins, then save an actual batch as a draft. Try personal use, gifts and testing. Check that only a sale generated revenue.
+- [ ] Restore a test backup to a separate folder. Reconcile Dashboard, Production, Inventory, Sales and exports. Confirm the original remains usable with its original build.
+
+### Final handoff · Ready for owner review
+
+- `$env:MAKERHUB_DESKTOP_TEST='1'; .\.venv\Scripts\python.exe -m pytest -q -rsf --tb=short` passed all **311 tests in 104.84s**, with no skips, on the unchanged rerun. Both native OpenGL cases ran. The earlier intermittent access violation remains a risk. No root cause or definitive fix is claimed. Physical display changes, Windows High Contrast and assistive technology still need manual review.
+- `git status --short --branch`, `git -c core.autocrlf=false diff --stat`, `git diff --cached --stat` and review of tracked changes and new files confirmed the intended scope. `git diff --check` exited 0 with Windows LF-to-CRLF notices only. No staged changes in the owner checkout. The four new application files need to be tracked before the tracked-only setup archive can include them. No installer was published.
+- The stack and protected migration strategy are unchanged. Direct recording uses accepted quantity as its target, or processed quantity for all rejects. Completion in the UI defaults to today. The existing service default remains the plan date. Drafts divide recorded use including waste by accepted pieces, or by processed pieces for all rejects, rounding up to the supported precision. Reports retain the existing Good heading for accepted changes.
+- Next action is owner review of this milestone. Suggested commit message if approved is `feat: refresh production jobs, inventory posting and cost history`. No commit, push, publication, deployment or subsequent milestone.
+
+### Owner approval · 2026-12-30
+
+- The owner reviewed the refreshed source using a disposable library and authorized commit and push to GitHub. `git fetch origin main` confirmed the existing Windows setup commit 1bb913c was already on GitHub.
+- Staged the implementation, tests, guidance, production plan and both work orders. `git diff --cached --check` was clean. With the new sources tracked, `.\.venv\Scripts\python.exe -m pytest -q -rsf --tb=short tests/test_setup.py` passed 5 in 1.10s. The earlier intermittent native crash remains documented above.
+- Commit the reviewed changes and verify the GitHub main branch after pushing. No release or deployment is included.

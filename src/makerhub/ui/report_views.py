@@ -107,7 +107,7 @@ class MetricCard(QFrame):
 class ReadPage(QWidget):
     """Only the newest query for the visible library can populate this page."""
 
-    def __init__(self, jobs: Jobs, title: str) -> None:
+    def __init__(self, jobs: Jobs, title: str, metrics: int = 4) -> None:
         super().__init__()
         self.jobs = jobs
         self.catalog: Catalog | None = None
@@ -125,7 +125,7 @@ class ReadPage(QWidget):
         strip = QHBoxLayout(self.summary)
         strip.setContentsMargins(0, 0, 0, 0)
         strip.setSpacing(10)
-        self.cards = [MetricCard() for _ in range(4)]
+        self.cards = [MetricCard() for _ in range(metrics)]
         for card in self.cards:
             strip.addWidget(card, 1)
         self.summary.hide()

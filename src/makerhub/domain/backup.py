@@ -11,8 +11,9 @@ from makerhub.domain.schedules import Copy
 VERSION = "0.10.0"
 MVP = "0004_mvp"
 PRODUCTION = "0005_production"
-HEAD = "0006_sales"
-SUPPORTED = (MVP, PRODUCTION, HEAD)
+SALES = "0006_sales"
+HEAD = "0007_job_progress"
+SUPPORTED = (MVP, PRODUCTION, SALES, HEAD)
 MANIFEST_LIMIT = 64 * 1024**2
 ENTRY_LIMIT = 250_000
 PAYLOAD_LIMIT = 1024**4

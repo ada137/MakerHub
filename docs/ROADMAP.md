@@ -7,6 +7,10 @@ The owner reported a successful [source setup](SETUP.md) trial. Wider Windows te
 
 The numbered prompts remain the work orders. The following acceptance plan is proposed for approval. Start only the phase the owner authorizes, update [progress](../PROGRESS.md) at meaningful checkpoints, report evidence and deviations, then stop. No deployment, publishing or commits are implied.
 
+## Production Refresh · Approved 2026-12-29
+
+The [single work order](../prompts/production-refresh.md) covers the three checkpoints in the [production plan](PRODUCTION-PLAN.md). Verify cumulative accepted stock across a sale, corrections, completion, cancellation, archive and reversal. Exercise optional inputs, all six settings, historical price revisions, reports and exports. Check job-only and selected-plan recipe changes, pins, Inventory actions, old libraries and restored copies. Use the same Windows stack, forward migration and side-by-side recovery. Stop for owner review after all three. No release or variant work is included.
+
 ## Phase 0 · Planning
 
 Review the complete starter pack, map all [requirements](REQUIREMENTS.md), compare technologies and record [owner decisions](DECISIONS.md). Deliver a [compatibility review](ARCHITECTURE.md), [schema](SCHEMA.md), [wireframes](UI.md), [storage and recovery plan](STORAGE.md), acceptance checks and the foundation sequence below. Initialize local Git if missing. Check documentation consistency and leave a resumable handoff. No application, dependencies, migrations or test suite in this phase.

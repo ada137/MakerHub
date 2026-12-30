@@ -24,8 +24,26 @@ Open library expects a complete library folder. Keep the database, marker, lock 
 1. Check Settings → Library currency first. The default is CZK with two decimal places. Saving the first money value, even zero, locks the currency.
 2. In Stock → Record movement…, enter Opening 5 at Default, then Use 2 there. Expect 3 on hand. To correct a mistake, use Reverse… and record the right movement. History stays visible.
 3. In Costs → Edit costs…, enter a manual unit cost of 26 and sale price of 100. Use Batch estimate for material, machine and labor estimates. Blank can mean unknown. Enter zero only for an actual zero.
-4. For manufacturing, set up Materials and Machines before recording a Production job. Review the quantities, units, finished stock and cost effect before posting. Use Sales for revenue and returns. A stock movement alone changes the quantity without booking revenue.
+4. For manufacturing, start with a product. Add Materials and Machines when you want to track inputs. Review the quantities, units, finished stock and cost effect before posting. Use Sales for revenue and returns. A stock movement alone changes the quantity without booking revenue.
 5. Label… previews a product label and can save a PDF. Print at 100% and check dimensions on a sample. Dashboard shows current activity. Reports can save CSV or Excel copies. Keep exports private.
+
+## Plan and record production
+
+The Production Refresh applies to the updated source. Make a verified backup before accepting the library upgrade. Older builds may be unable to open the upgraded library.
+
+1. Open Production → Plan job or the product's Production tab. Enter a target of 5, check the date and stock location and choose No recipe. You can add details later. Plan with any unarchived product. Start is optional. Before starting, More actions → Change product lets you choose another product and review its stock location, recipe and estimate.
+2. Select the job and enter 3 accepted and 1 rejected. Save progress. The three accepted pieces are already available in Inventory. Progress is 60% with two more needed. These fields are totals so far. Repeating the save adds nothing. Reducing accepted output requires a reason and enough stock in the original location.
+3. Save 5 accepted to reach 100%. The job stays open until you choose Complete. Verify the completion date and both counts, including zeros. Reports use the posting date of each inventory change and count the batch on its completion date. Review actual quantities including waste and batch time, then confirm. Explain any difference between accepted and target. Finish early keeps the original target. Extra pieces enter stock. All rejects have no unit cost.
+4. To record work without a plan, choose Record production. The review uses the accepted total as its target, or the processed quantity if everything was rejected. Cancelling leaves no job. Insufficient stock blocks the whole confirmation and preserves earlier saves.
+5. Under More actions, Cancel job preserves progress. Delete job permanently removes an unfinished job without stock history. Delete from list archives one with stock history. Find these jobs under Show to restore them. Reverse job corrects an entire completed batch once. Sales are independent and may prevent reversal.
+
+**Recipes.** Edit job switches or detaches a version. Edit recipe starts with This job only. To reuse the steps, publish a version and check any other plans to update. Review their estimates and pinned files. Save as recipe opens actual work for editing. Check the per-piece allocation of waste and the batch time. Quantity suggestions round up at material precision, including whole pieces.
+
+**Settings → Production.** By default, planning needs neither a recipe nor an estimate. Cost tracking and direct recording are on. You can require a saved recipe, an estimate, actual material use or production time. Planning rules affect new plans. Turning off tracking hides production prices, pauses the estimate requirement and preserves past costs. Batches made while tracking is off stay unpriced until you add a cost.
+
+**Costs.** Choose calculation, enter a full batch amount or skip. A manual total includes all inputs. Missing prices can leave a partial calculation. Enter a manual zero for a free batch. Add cost or Correct cost records a dated revision and reason. Calculation for a revision uses recorded quantities and times with current profile rates. Reports and exports show the latest amount once. Use as estimate separately to adopt a known cost for future sales. Earlier sales stay unchanged.
+
+**Inventory.** Use Remove from stock with a reason or select Personal use, Gift or Prototype / testing. Only Record sale creates revenue. It deducts stock itself. Never remove the same pieces in advance.
 
 ## Make a backup
 

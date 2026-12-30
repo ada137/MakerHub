@@ -10,8 +10,11 @@ from sqlalchemy import Connection
 from sqlalchemy.exc import OperationalError
 
 from makerhub.domain.assets import Cancelled
-from makerhub.domain.reports import Dashboard, Kind, Level, Report, Request, Table, event_report, levels_report
+from makerhub.domain.reports import (
+    Dashboard, Kind, Level, Report, Request, Table, event_report, levels_report, without_production_costs,
+)
 from makerhub.storage.costing import currency
+from makerhub.storage.recipes import settings
 from makerhub.storage.database import DATABASE, transaction
 from makerhub.storage.report_events import events
 
@@ -65,7 +68,7 @@ def _recent(db: Connection) -> Table:
     rows = []
     for r in db.exec_driver_sql("""
         WITH latest AS (SELECT * FROM posting ORDER BY posted_at DESC,id DESC LIMIT 12)
-        SELECT p.business_day,p.kind,p.reference,p.note,p.id,
+        SELECT p.business_day,p.kind,p.reference,p.note,p.id,j.id completed,
                coalesce(parent.kind,p.kind) original,m.reason stock_reason,t.reason material_reason,
                coalesce(line.product_name,returned.product_name,i.name,a.name,'') item
         FROM latest p LEFT JOIN posting parent ON parent.id=p.reverses
@@ -81,6 +84,8 @@ def _recent(db: Connection) -> Table:
     """):
         if r.kind == "correction":
             action = {"job": "Job reversed", "material": "Material correction"}.get(r.original, "Stock correction")
+        elif r.kind == "job" and not r.completed:
+            action = "Progress" if r.stock_reason == "production" else "Output correction"
         elif r.kind == "manual":
             action = f"Stock · {r.stock_reason}"
         elif r.kind == "material":
@@ -118,10 +123,14 @@ class ReportRecords:
             products = tuple(_levels(db, Kind.STOCK))
             materials = tuple(_levels(db, Kind.MATERIALS))
             low = _low(products, materials)
-            planned = db.exec_driver_sql("SELECT count(*) FROM production_job WHERE posting_id IS NULL").scalar_one()
+            planned, started = db.exec_driver_sql("""
+                SELECT count(*) FILTER(WHERE NOT started),count(*) FILTER(WHERE started)
+                FROM production_job WHERE posting_id IS NULL AND NOT cancelled AND NOT archived
+            """).one()
             counts = (("Unarchived products", f"{sum(not p.archived for p in products):,}"),
                       ("Pieces on hand", f"{sum(p.total for p in products):,}"),
-                      ("Planned jobs", f"{planned:,}"), ("Low stock", f"{len(low.rows):,}"))
+                      ("Planned jobs", f"{planned:,}"), ("In progress", f"{started:,}"),
+                      ("Low stock", f"{len(low.rows):,}"))
             return Dashboard(counts, low, _recent(db))
 
     def report(self, request: Request, stop: Callable[[], bool]) -> Report:
@@ -129,4 +138,6 @@ class ReportRecords:
             unit = currency(db)[0]
             if request.kind.current:
                 return levels_report(request, tuple(_levels(db, request.kind)), unit)
-            return event_report(request, events(db, request, unit), unit)
+            tracking = request.kind != Kind.PRODUCTION or settings(db).track_costs
+            result = event_report(request, events(db, request, unit, tracking=tracking), unit)
+            return result if tracking else without_production_costs(result)

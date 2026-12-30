@@ -212,10 +212,11 @@ class Recipe:
     name: str
     version: int
     steps: tuple[Step, ...]
+    local: bool = False
 
     @property
     def title(self) -> str:
-        return f"{self.name} · v{self.version}"
+        return f"{self.name} · This job only" if self.local else f"{self.name} · v{self.version}"
 
 
 @dataclass(frozen=True)
@@ -223,7 +224,7 @@ class Job:
     id: str
     product: str
     product_name: str
-    recipe: str
+    recipe: str | None
     title: str
     day: date
     planned: int
@@ -234,9 +235,109 @@ class Job:
     sheet: str | None
     reversed: bool
 
+    revision: int = 0
+    started: bool = False
+    cancelled: bool = False
+    archived: bool = False
+    posted: bool = False
+    notes: str = ""
+    estimate_method: str = "skip"
+    estimate_total: int | None = None
+    cost_method: str | None = None
+    manual_total: int | None = None
+
+    @property
+    def closed(self) -> bool:
+        return self.cost_method is not None
+
+    @property
+    def active(self) -> bool:
+        return not (self.closed or self.cancelled or self.archived)
+
     @property
     def state(self) -> str:
-        return "Reversed" if self.reversed else "Completed" if self.sheet else "Planned"
+        if self.reversed:
+            return "Reversed"
+        if self.closed:
+            return "Completed"
+        if self.archived:
+            return "Archived"
+        if self.cancelled:
+            return "Cancelled"
+        return "In progress" if self.started else "Planned"
+
+    @property
+    def accepted(self) -> int:
+        return self.good or 0
+
+    @property
+    def percent(self) -> int:
+        return min(100, 100 * self.accepted // self.planned)
+
+    @property
+    def remaining(self) -> int:
+        return max(0, self.planned - self.accepted)
+
+    @property
+    def summary(self) -> str:
+        state = "Completed early" if self.state == "Completed" and self.remaining else self.state
+        return f"{state} · {self.accepted:,}/{self.planned:,} ({self.percent}%)"
+
+    def require_active(self) -> None:
+        if not self.active:
+            raise CatalogError("Choose a planned or in-progress job.")
+
+    def difference(self, accepted: int, rejected: int, reason: str) -> int:
+        whole(accepted, "Accepted pieces")
+        whole(rejected, "Rejected pieces")
+        whole(accepted + rejected, "Total output")
+        check_text(reason)
+        if accepted < self.accepted and not reason.strip():
+            raise CatalogError("Explain the reduction in finished stock.")
+        return accepted - self.accepted
+
+
+@dataclass(frozen=True)
+class Plan:
+    product: str
+    planned: int
+    location: str
+    day: date = field(default_factory=date.today)
+    recipe: str | None = None
+    notes: str = ""
+    method: str = "skip"
+    total: int | None = None
+
+    def validate(self) -> None:
+        whole(self.planned, "Planned pieces", 1)
+        check_day(self.day)
+        check_text(self.notes)
+        if self.method not in ("manual", "calculate", "skip"):
+            raise CatalogError("Choose an estimate method.")
+        if self.method == "manual":
+            whole(self.total, "Estimated batch cost")
+        elif self.total is not None:
+            raise CatalogError("Only manual estimates take an entered cost.")
+
+    @classmethod
+    def from_job(cls, job: Job) -> Plan:
+        return cls(job.product, job.planned, job.location, job.day, job.recipe, job.notes,
+                   job.estimate_method, job.estimate_total if job.estimate_method == "manual" else None)
+
+
+@dataclass(frozen=True)
+class Progress:
+    job: Job
+    accepted: int
+    rejected: int
+    day: date = field(default_factory=date.today)
+    reason: str = ""
+
+    @property
+    def delta(self) -> int:
+        check_day(self.day)
+        self.job.require_active()
+        return self.job.difference(self.accepted, self.rejected, self.reason)
 
 
 @dataclass(frozen=True)
@@ -260,20 +361,38 @@ class Work:
 class Actuals:
     good: int
     rejected: int
-    steps: tuple[Work, ...]
+    steps: tuple[Work, ...] = ()
     labor: int | None = 0
     consumables: int | None = 0
     other: int | None = 0
     note: str = ""
 
-    def validate(self, job: Job, recipe: Recipe) -> None:
+    method: str = "calculate"
+    manual_total: int | None = None
+
+    def validate(self, job: Job, recipe: Recipe | None, rules: ProductionSettings) -> None:
         whole(self.good, "Good pieces")
         whole(self.rejected, "Rejected pieces")
-        total = whole(self.good + self.rejected, "Total output", 1)
-        if total != job.planned and not self.note.strip():
+        whole(self.good + self.rejected, "Total output", 1)
+        if self.good != job.planned and not self.note.strip():
             raise CatalogError("Explain why actual output differs from plan.")
         check_text(self.note)
-        if not self.steps or tuple(s.step for s in self.steps) != tuple(s.id for s in recipe.steps):
+        if rules.require_material and not any(step.uses for step in self.steps):
+            raise CatalogError("Record actual material consumption before completing.")
+        if rules.require_time and not any(step.seconds for step in self.steps):
+            raise CatalogError("Record production time before completing.")
+        if self.method not in ("manual", "calculate", "skip"):
+            raise CatalogError("Choose how to record costs.")
+        if self.method == "manual":
+            whole(self.manual_total, "Actual batch cost")
+        elif self.manual_total is not None:
+            raise CatalogError("Only manual costs take an entered batch total.")
+        for value in (self.labor, self.consumables, self.other):
+            if value is not None:
+                whole(value, "Cost")
+        if recipe is None and (len(self.steps) > 1 or any(step.step for step in self.steps)):
+            raise CatalogError("Use one optional actual input group without a recipe.")
+        if recipe and tuple(s.step for s in self.steps) != tuple(s.id for s in recipe.steps):
             raise CatalogError("Record each step in this recipe once, in order.")
         for step in self.steps:
             whole(step.seconds, "Actual seconds")
@@ -299,14 +418,110 @@ class Quote:
     currency: Currency
     estimate: Estimate
     balances: tuple[Balance, ...]
+    day: date
+    tracking: bool = True
+    direct: bool = False
 
 
 @dataclass(frozen=True)
 class JobRecord:
     job: Job
-    recipe: Recipe
+    recipe: Recipe | None
     actuals: Actuals
     batch: Batch
     currency: Currency
     estimate: Estimate
     correction: str
+    day: date
+    history: tuple[CostRevision, ...] = ()
+    original: Estimate | None = None
+
+    @property
+    def source(self) -> str:
+        if self.history:
+            return self.history[-1].source
+        return cost_source(self.estimate, self.job.manual_total)
+
+
+@dataclass(frozen=True)
+class ProductionSettings:
+    require_recipe: bool = False
+    track_costs: bool = True
+    require_estimate: bool = False
+    require_material: bool = False
+    require_time: bool = False
+    allow_direct: bool = True
+
+
+def cost_source(result: Estimate, manual: int | None) -> str:
+    if manual is not None:
+        return "Manual"
+    if result.total is not None:
+        return "Calculated"
+    return "Partial" if result.missing else "Unknown"
+
+
+@dataclass(frozen=True)
+class CostRevision:
+    day: date
+    reason: str
+    source: str
+    estimate: Estimate
+    sheet: str | None = None
+
+
+@dataclass(frozen=True)
+class CostReview:
+    previous: JobRecord
+    total: int | None
+    batch: Batch | None
+    result: Estimate
+    day: date
+    reason: str
+    operation: str
+
+
+@dataclass(frozen=True)
+class RecipeEffect:
+    job: Job
+    calculated: Estimate
+
+
+@dataclass(frozen=True)
+class RecipeReview:
+    name: str
+    steps: tuple[Step, ...]
+    publish: bool
+    previous: Recipe | None
+    current: RecipeEffect
+    eligible: tuple[RecipeEffect, ...]
+    currency: Currency
+    tracking: bool
+
+    def selection(self, others: tuple[str, ...]) -> tuple[RecipeEffect, ...]:
+        choices = {e.job.id: e for e in self.eligible}
+        if len(set(others)) != len(others) or any(jid not in choices for jid in others):
+            raise CatalogError("Choose only the other planned jobs shown in the review.")
+        return (self.current, *(choices[jid] for jid in others))
+
+
+def recipe_draft(record: JobRecord, data: Resources) -> Recipe:
+    """Allocate all recorded waste to yield. Round up at the supported quantity precision."""
+    if record.job.reversed:
+        raise CatalogError("Choose a completed job that has not been reversed.")
+    divisor = record.job.accepted or record.actuals.rejected
+    steps = []
+    for i, work in enumerate(record.actuals.steps):
+        previous = record.recipe.steps[i] if record.recipe else None
+        grouped: dict[str, int] = {}
+        for use in work.uses:
+            grouped[use.material] = grouped.get(use.material, 0) + use.quantity
+        parts = []
+        for mid, qty in grouped.items():
+            increment = SCALE if data.supply(mid).profile.unit == "piece" else 1
+            per_piece = -(-qty // (divisor * increment)) * increment
+            parts.append(Ingredient(mid, per_piece))
+        steps.append(Step(previous.name if previous else "Production", work.machine, work.seconds,
+                          work.settings, tuple(parts), previous.revisions if previous else ()))
+    name = record.recipe.name if record.recipe else record.job.product_name
+    return Recipe("", record.job.product, name, 0, tuple(steps))
